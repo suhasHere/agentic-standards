@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agentic Standards Map</title>
+<meta name="description" content="Which security standard solves which problem when AI agents act for a person across organizations, following one task end to end.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #eef2f8;
+  --blob1: #9cc8ff;
+  --blob2: #c9b6ff;
+  --blob3: #9ff0e0;
+  --glass: rgba(255,255,255,.58);
+  --glass-strong: rgba(255,255,255,.82);
+  --stroke: rgba(255,255,255,.75);
+  --edge: rgba(20,40,80,.10);
+  --text: #12203a;
+  --muted: #55627a;
+  --chip: rgba(255,255,255,.7);
+  --chip-text: #2a3852;
+  --cisco: #049fd9;
+  --cisco-bg: rgba(4,159,217,.10);
+  --cisco-text: #035e85;
+  --await: #b26a00;
+  --await-bg: rgba(255,170,40,.14);
+  --shadow: 0 1px 2px rgba(20,40,80,.06), 0 8px 24px rgba(20,40,80,.08);
+  --shadow-hi: 0 2px 4px rgba(20,40,80,.08), 0 16px 40px rgba(20,40,80,.16);
+  --line: #8aa0c2;
+  --dom: rgba(255,255,255,.55);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1220;
+    --blob1: #1d4f9a;
+    --blob2: #4b2f8f;
+    --blob3: #0f6b63;
+    --glass: rgba(22,32,52,.55);
+    --glass-strong: rgba(26,38,62,.92);
+    --stroke: rgba(255,255,255,.10);
+    --edge: rgba(255,255,255,.08);
+    --text: #e8eefb;
+    --muted: #9aa8c2;
+    --chip: rgba(255,255,255,.07);
+    --chip-text: #d2dbee;
+    --cisco-bg: rgba(4,159,217,.16);
+    --cisco-text: #7fd3f5;
+    --await: #ffbf5a;
+    --await-bg: rgba(255,170,40,.14);
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    --shadow-hi: 0 2px 4px rgba(0,0,0,.35), 0 16px 40px rgba(0,0,0,.5);
+    --line: #5d7096;
+    --dom: rgba(255,255,255,.05);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1220; --blob1: #1d4f9a; --blob2: #4b2f8f; --blob3: #0f6b63;
+  --glass: rgba(22,32,52,.55); --glass-strong: rgba(26,38,62,.92);
+  --stroke: rgba(255,255,255,.10); --edge: rgba(255,255,255,.08);
+  --text: #e8eefb; --muted: #9aa8c2; --chip: rgba(255,255,255,.07); --chip-text: #d2dbee;
+  --cisco-bg: rgba(4,159,217,.16); --cisco-text: #7fd3f5; --await: #ffbf5a; --await-bg: rgba(255,170,40,.14);
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  --shadow-hi: 0 2px 4px rgba(0,0,0,.35), 0 16px 40px rgba(0,0,0,.5);
+  --line: #5d7096; --dom: rgba(255,255,255,.05);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+.bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+.bg i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55; }
+.bg i:nth-child(1) { width: 46vw; height: 46vw; left: -10vw; top: -12vw; background: var(--blob1); }
+.bg i:nth-child(2) { width: 40vw; height: 40vw; right: -8vw; top: 10vh; background: var(--blob2); }
+.bg i:nth-child(3) { width: 38vw; height: 38vw; left: 30vw; bottom: -18vw; background: var(--blob3); }
+
+.wrap { max-width: 1560px; margin: 0 auto; padding: 32px 24px 48px; }
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--stroke);
+  box-shadow: var(--shadow);
+  border-radius: 20px;
+}
+
+header { padding: 24px 28px; display: grid; grid-template-columns: 1fr auto; gap: 16px 32px; align-items: end; }
+h1 { margin: 0 0 6px; font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+.sub { margin: 0; color: var(--muted); max-width: 760px; }
+.sub a { color: inherit; }
+.controls { display: flex; flex-direction: column; gap: 12px; align-items: flex-end; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--chip); border: 1px solid var(--edge); }
+.seg button {
+  border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 500;
+  padding: 6px 14px; border-radius: 999px; cursor: pointer;
+}
+.seg button[aria-pressed="true"] { background: var(--glass-strong); color: var(--text); box-shadow: var(--shadow); }
+.stats { display: flex; gap: 10px; }
+.stat { padding: 8px 14px; border-radius: 14px; background: var(--chip); border: 1px solid var(--edge); font-size: 12px; color: var(--muted); }
+.stat b { display: block; font-size: 20px; color: var(--text); font-weight: 700; }
+
+.grid { display: grid; grid-template-columns: 1fr minmax(380px, 460px) 1fr; gap: 20px; margin-top: 20px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 14px; }
+.map { position: sticky; top: 20px; padding: 18px; }
+.map h2, .why h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.map p { margin: 0 0 10px; color: var(--muted); font-size: 12.5px; }
+.map svg { width: 100%; height: auto; display: block; }
+
+.card { padding: 16px 18px; transition: box-shadow .2s, transform .2s, outline-color .2s; outline: 2px solid transparent; outline-offset: -2px; }
+.card.hi { outline-color: var(--cisco); box-shadow: var(--shadow-hi); transform: translateY(-2px); }
+.card .hd { display: flex; align-items: center; gap: 10px; }
+.num {
+  flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 12px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #2f6fe4, #6a4ee6);
+  box-shadow: 0 2px 6px rgba(47,111,228,.35);
+}
+.card h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.card .q { margin: 6px 0 10px; color: var(--muted); }
+.gap { display: inline-block; margin: -2px 0 10px; font-size: 12px; font-weight: 600; color: var(--await); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 500; text-decoration: none; color: var(--chip-text);
+  background: var(--chip); border: 1px solid var(--edge); transition: transform .15s, box-shadow .15s, background .15s;
+}
+.chip:hover, .chip:focus-visible { transform: translateY(-1px); box-shadow: var(--shadow); outline: none; }
+.chip.c { background: var(--cisco-bg); color: var(--cisco-text); border-color: rgba(4,159,217,.35); }
+.chip.c img { height: 11px; width: auto; display: block; }
+.chip.a { border-style: dashed; border-color: var(--await); }
+.chip .pend {
+  font-size: 10.5px; font-weight: 600; color: var(--await); background: var(--await-bg);
+  padding: 1px 6px; border-radius: 999px; letter-spacing: .01em;
+}
+.dim .chip.o { opacity: .25; }
+
+.tip {
+  position: fixed; z-index: 10; max-width: 340px; padding: 14px 16px; pointer-events: none;
+  background: var(--glass-strong); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--stroke); border-radius: 16px; box-shadow: var(--shadow-hi);
+  opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s;
+}
+.tip.on { opacity: 1; transform: none; }
+.tip .tt { font-weight: 600; font-size: 13.5px; }
+.tip .doc { font-size: 11.5px; color: var(--muted); margin-top: 2px; word-break: break-all; }
+.tip .solves { margin: 8px 0; font-size: 13px; }
+.tip .solves b { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; display: block; margin-bottom: 2px; }
+.tip .go { font-size: 12px; font-weight: 600; color: var(--cisco-text); }
+.tip .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; margin-top: 6px; color: var(--cisco-text); }
+.tip .badge img { height: 10px; }
+.tip .badge.a { color: var(--await); }
+
+.why { margin-top: 20px; padding: 22px 26px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; }
+.why p { margin: 6px 0 0; color: var(--muted); }
+.why ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.why li { margin: 3px 0; }
+.why li b { color: var(--text); font-weight: 600; }
+footer { margin-top: 14px; color: var(--muted); font-size: 12px; text-align: center; }
+footer a { color: inherit; }
+
+/* map */
+.dom rect.box { fill: var(--dom); stroke: var(--line); stroke-width: 1; }
+.dom text.lbl { fill: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.node rect { fill: var(--glass-strong); stroke: var(--edge); }
+.node text { fill: var(--text); font-size: 12px; font-weight: 500; }
+.node text.s { fill: var(--muted); font-size: 10.5px; font-weight: 400; }
+.edge { stroke: var(--line); stroke-width: 1.4; fill: none; }
+.edge.d { stroke-dasharray: 4 4; }
+.mk circle { fill: url(#g); cursor: pointer; transition: r .15s; }
+.mk text { fill: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
+.mk:hover circle, .mk.hi circle { r: 12.5; }
+
+@media (max-width: 1180px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+  .map { grid-column: 1 / -1; position: static; order: -1; }
+  .map svg { max-width: 520px; margin: 0 auto; }
+}
+@media (max-width: 760px) {
+  .wrap { padding: 16px 16px 32px; }
+  header { grid-template-columns: 1fr; }
+  .controls, .legend { align-items: flex-start; justify-content: flex-start; }
+  .grid { grid-template-columns: 1fr; }
+  .why { grid-template-columns: 1fr; }
+  h1 { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="glass">
+    <div>
+      <h1>Securing AI Agents Across Organizations</h1>
+      <p class="sub">Which standard solves which problem, step by step, as Maya's personal agent hires other agents to move Maya from Berlin to Lisbon. The task follows the walkthrough in
+        <a href="https://github.com/suhasHere/draft-nandakumar-agentproto-multi-agent-identity" target="_blank" rel="noopener">AI Identity Management Across Agents and Organizations</a>. Hover over a standard to see what it solves, and click to open it.</p>
+    </div>
+    <div class="controls">
+      <div class="legend">
+        <span class="chip o">Existing standard or draft</span>
+        <span class="chip c"><img src="cisco.svg" alt="Cisco">Cisco draft</span>
+        <span class="chip c a"><img src="cisco.svg" alt="Cisco">Cisco draft <span class="pend">awaiting submission</span></span>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="n-posted">0</b>Cisco drafts posted</div>
+        <div class="stat"><b id="n-await">0</b>awaiting submission</div>
+        <div class="stat"><b id="n-other">0</b>existing standards</div>
+      </div>
+      <div class="seg" role="group" aria-label="Filter">
+        <button type="button" aria-pressed="true" data-f="all">All</button>
+        <button type="button" aria-pressed="false" data-f="cisco">Highlight Cisco work</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid" id="grid">
+    <div class="col" id="left"></div>
+    <section class="glass map" aria-label="The task">
+      <h2>The task</h2>
+      <p>Trust domains are boxes. Numbers mark the steps, and step 3 applies to every agent. Click a number to find its card.</p>
+      <svg viewBox="0 0 440 640" role="img" aria-label="Parties and steps of the task">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6fe4"/><stop offset="1" stop-color="#6a4ee6"/></linearGradient>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--line)"/></marker>
+        </defs>
+        <!-- edges -->
+        <path class="edge" d="M110 52 H300" marker-end="url(#ar)"/>
+        <path class="edge" d="M70 70 V120" marker-end="url(#ar)"/>
+        <path class="edge" d="M250 160 H322" marker-end="url(#ar)"/>
+        <path class="edge" d="M110 196 V262" marker-end="url(#ar)"/>
+        <path class="edge" d="M210 400 H322" marker-end="url(#ar)"/>
+        <path class="edge" d="M110 432 V484" marker-end="url(#ar)"/>
+        <path class="edge d" d="M30 530 H14 V160 H28" marker-end="url(#ar)"/>
+        <path class="edge d" d="M160 576 V602"/>
+        <!-- domains -->
+        <g class="node"><rect x="20" y="30" width="96" height="40" rx="12"/><text x="68" y="55" text-anchor="middle">Maya</text></g>
+        <g class="node"><rect x="300" y="30" width="122" height="40" rx="12"/><text x="361" y="49" text-anchor="middle">Maya's OpenID</text><text class="s" x="361" y="62" text-anchor="middle">Provider</text></g>
+
+        <g class="dom"><rect class="box" x="28" y="120" width="222" height="76" rx="14"/><text class="lbl" x="42" y="138">Domain P · Pip's provider</text></g>
+        <g class="node"><rect x="42" y="148" width="120" height="36" rx="10"/><text x="102" y="171" text-anchor="middle">Pip</text></g>
+        <g class="node"><rect x="172" y="148" width="64" height="36" rx="10"/><text x="204" y="171" text-anchor="middle">AS-P</text></g>
+
+        <g class="dom"><rect class="box" x="322" y="120" width="104" height="300" rx="14"/><text class="lbl" x="334" y="138">Domain L</text></g>
+        <g class="node"><rect x="332" y="148" width="84" height="48" rx="10"/><text x="374" y="168" text-anchor="middle">Listings</text><text class="s" x="374" y="182" text-anchor="middle">MCP + AS</text></g>
+
+        <g class="dom"><rect class="box" x="28" y="262" width="270" height="170" rx="14"/><text class="lbl" x="42" y="280">Domain A · Atlas's company</text></g>
+        <g class="node"><rect x="42" y="290" width="120" height="36" rx="10"/><text x="102" y="313" text-anchor="middle">Atlas</text></g>
+        <g class="node"><rect x="176" y="290" width="108" height="36" rx="10"/><text x="230" y="313" text-anchor="middle">Flight agent</text></g>
+        <g class="node"><rect x="42" y="340" width="120" height="36" rx="10"/><text x="102" y="363" text-anchor="middle">Housing agent</text></g>
+        <g class="node"><rect x="90" y="386" width="120" height="36" rx="10"/><text x="150" y="409" text-anchor="middle">8 scouts</text></g>
+        <path class="edge" d="M162 308 H176"/>
+        <path class="edge" d="M102 326 V340"/>
+        <path class="edge" d="M102 376 V396 H90"/>
+
+        <g class="dom"><rect class="box" x="28" y="484" width="270" height="92" rx="14"/><text class="lbl" x="42" y="502">Domain B · the bank</text></g>
+        <g class="node"><rect x="42" y="512" width="90" height="48" rx="10"/><text x="87" y="533" text-anchor="middle">Ledger</text><text class="s" x="87" y="547" text-anchor="middle">agent</text></g>
+        <g class="node"><rect x="146" y="512" width="80" height="48" rx="10"/><text x="186" y="533" text-anchor="middle">Payment</text><text class="s" x="186" y="547" text-anchor="middle">API</text></g>
+        <g class="node"><rect x="236" y="512" width="50" height="48" rx="10"/><text x="261" y="540" text-anchor="middle">AS-B</text></g>
+        <path class="edge" d="M132 536 H146" marker-end="url(#ar)"/>
+
+        <g class="node"><rect x="90" y="602" width="140" height="32" rx="10"/><text x="160" y="623" text-anchor="middle">Regulator</text></g>
+
+        <!-- step markers -->
+        <g class="mk" data-n="1"><circle cx="205" cy="52" r="11"/><text x="205" y="56" text-anchor="middle">1</text></g>
+        <g class="mk" data-n="1"><circle cx="70" cy="96" r="11"/><text x="70" y="100" text-anchor="middle">1</text></g>
+        <g class="mk" data-n="2"><circle cx="286" cy="160" r="11"/><text x="286" y="164" text-anchor="middle">2</text></g>
+        <g class="mk" data-n="3"><circle cx="280" cy="276" r="11"/><text x="280" y="280" text-anchor="middle">3</text></g>
+        <g class="mk" data-n="4"><circle cx="134" cy="218" r="11"/><text x="134" y="222" text-anchor="middle">4</text></g>
+        <g class="mk" data-n="5"><circle cx="160" cy="240" r="11"/><text x="160" y="244" text-anchor="middle">5</text></g>
+        <g class="mk" data-n="5"><circle cx="230" cy="358" r="11"/><text x="230" y="362" text-anchor="middle">5</text></g>
+        <g class="mk" data-n="9"><circle cx="186" cy="218" r="11"/><text x="186" y="222" text-anchor="middle">9</text></g>
+        <g class="mk" data-n="8"><circle cx="266" cy="400" r="11"/><text x="266" y="404" text-anchor="middle">8</text></g>
+        <g class="mk" data-n="6"><circle cx="134" cy="458" r="11"/><text x="134" y="462" text-anchor="middle">6</text></g>
+        <g class="mk" data-n="7"><circle cx="280" cy="498" r="11"/><text x="280" y="502" text-anchor="middle">7</text></g>
+        <g class="mk" data-n="10"><circle cx="14" cy="340" r="11"/><text x="14" y="344" text-anchor="middle">10</text></g>
+        <g class="mk" data-n="11"><circle cx="252" cy="618" r="11"/><text x="252" y="622" text-anchor="middle">11</text></g>
+              </svg>
+    </section>
+    <div class="col" id="right"></div>
+  </div>
+
+  <section class="glass why">
+    <div>
+      <h2>Why this work</h2>
+      <p>Existing standards already cover signing in, getting a token for a tool, and giving each workload its own identity. Once agents from different organizations work on one task for one person, new questions appear at every hop, and the Cisco drafts are proposals for those questions.</p>
+    </div>
+    <ul>
+      <li><b>One task, many hops.</b> A dialog that every channel and credential binds to, authenticated end to end through relays.</li>
+      <li><b>Authority that only narrows.</b> Delegation signed by each delegator, narrowed at each hop, crossing organizations without losing who acted for whom.</li>
+      <li><b>The person stays in control.</b> Approvals that only the person can give, and a stop that reaches agents they never heard of.</li>
+      <li><b>Proof afterwards.</b> Records that a regulator can verify months later.</li>
+    </ul>
+  </section>
+  <footer>Drafts awaiting submission link to their working repositories, which may stay private until the draft is submitted. Others link to the IETF Datatracker or the publishing body.</footer>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+const DT = d => 'https://datatracker.ietf.org/doc/' + d + '/';
+const GH = d => 'https://github.com/suhasHere/' + d;
+const S = {
+  // existing standards and drafts by others
+  oidc: ['o','OpenID Connect','OpenID Connect Core 1.0','https://openid.net/specs/openid-connect-core-1_0.html','Authenticates the person at their own identity provider and gives each relying party a pairwise identifier.'],
+  oauth21: ['o','OAuth 2.1','draft-ietf-oauth-v2-1',DT('draft-ietf-oauth-v2-1'),'The baseline authorization framework, with the code flow and its security fixes folded in.'],
+  par: ['o','PAR · RFC 9126','Pushed Authorization Requests',DT('rfc9126'),'Sends the authorization request over a back channel so the browser cannot tamper with it.'],
+  pkce: ['o','PKCE · RFC 7636','Proof Key for Code Exchange',DT('rfc7636'),'Stops an intercepted authorization code from being redeemed by anyone else.'],
+  rar: ['o','RAR · RFC 9396','Rich Authorization Requests',DT('rfc9396'),'Describes exactly what is authorized, such as "relocation, up to EUR 5,000", in structured details.'],
+  dpop: ['o','DPoP · RFC 9449','Demonstrating Proof of Possession',DT('rfc9449'),'Binds a token to a key the client holds, so a copied token cannot be replayed.'],
+  mcp: ['o','MCP','Model Context Protocol','https://modelcontextprotocol.io/specification','How an agent calls a tool, including how the tool asks for authorization.'],
+  prm: ['o','Protected Resource Metadata · RFC 9728','OAuth 2.0 Protected Resource Metadata',DT('rfc9728'),'Lets an unfamiliar tool tell the agent which authorization server to use.'],
+  asmeta: ['o','AS Metadata · RFC 8414','OAuth 2.0 Authorization Server Metadata',DT('rfc8414'),'Lets the agent discover and verify the authorization server it was pointed to.'],
+  cimd: ['o','Client ID Metadata Document','draft-ietf-oauth-client-id-metadata-document',DT('draft-ietf-oauth-client-id-metadata-document'),'Lets an agent use a URL as its client ID, so it needs no prior registration.'],
+  resind: ['o','Resource Indicators · RFC 8707','Resource Indicators for OAuth 2.0',DT('rfc8707'),'Limits a token to one tool, so it cannot be reused at another.'],
+  tokex: ['o','Token Exchange · RFC 8693','OAuth 2.0 Token Exchange',DT('rfc8693'),'Trades one token for another that names a new actor, the basis of delegation.'],
+  wcreds: ['o','WIMSE Workload Credentials','draft-ietf-wimse-workload-creds',DT('draft-ietf-wimse-workload-creds'),'Gives each agent instance an attested identity and a key only it holds.'],
+  wpt: ['o','WIMSE WPT','Workload Proof Token, draft-ietf-wimse-wpt',DT('draft-ietf-wimse-wpt'),'Proves on each request that the caller holds its workload key.'],
+  whttpsig: ['o','WIMSE HTTP Signatures','draft-ietf-wimse-http-signature',DT('draft-ietf-wimse-http-signature'),'Workload proof that also covers the request method, path, and body.'],
+  spiffe: ['o','SPIFFE','Secure Production Identity Framework for Everyone','https://spiffe.io/docs/latest/spiffe-about/overview/','Attests a workload from its platform and issues its identity.'],
+  aims: ['o','AIMS','draft-ietf-wimse-aims',DT('draft-ietf-wimse-aims'),'Keeps an agent\'s identity and its delegated authority separate, so each can be withdrawn alone.'],
+  httpsig: ['o','HTTP Message Signatures · RFC 9421','HTTP Message Signatures',DT('rfc9421'),'Signs selected parts of an HTTP message, such as a transfer\'s body.'],
+  moqt: ['o','MOQT','Media over QUIC Transport',DT('draft-ietf-moq-transport'),'Carries dialogs between organizations through relays.'],
+  c4m: ['o','MoQ C4M','draft-ietf-moq-c4m',DT('draft-ietf-moq-c4m'),'Authorizes which tracks a relay may carry.'],
+  a2a: ['o','A2A Agent Card','Agent-to-Agent Protocol','https://a2a-protocol.org/latest/specification/','Publishes what an agent is and what it can do, before any proof.'],
+  dbind: ['o','Dialog Binding for WIMSE','draft-reddy-wimse-oauth-dialog-binding',DT('draft-reddy-wimse-oauth-dialog-binding'),'Binds HTTP calls made for a dialog to that dialog.'],
+  actor: ['o','OAuth Actor Profile','draft-mcguinness-oauth-actor-profile',DT('draft-mcguinness-oauth-actor-profile'),'Records who acted for whom in a chain of token exchanges.'],
+  asor: ['o','Agent Delegation Chain','draft-asor-wimse-agent-delegation-chain',DT('draft-asor-wimse-agent-delegation-chain'),'Delegation tokens that agents chain from hop to hop.'],
+  dsdjwt: ['o','Delegate SD-JWT','draft-ietf-oauth-delegate-sd-jwt',DT('draft-ietf-oauth-delegate-sd-jwt'),'Delegation expressed as selectively disclosable SD-JWTs.'],
+  idchain: ['o','Identity Chaining','draft-ietf-oauth-identity-chaining',DT('draft-ietf-oauth-identity-chaining'),'Carries identity and authorization from one trust domain into another.'],
+  idjag: ['o','ID-JAG','Identity Assertion Authorization Grant',DT('draft-ietf-oauth-identity-assertion-authz-grant'),'Uses an identity assertion as a grant at another domain\'s authorization server.'],
+  txn: ['o','Transaction Tokens','draft-ietf-oauth-transaction-tokens',DT('draft-ietf-oauth-transaction-tokens'),'Carries the caller and the context of one transaction through internal services.'],
+  jwtauth: ['o','JWT Client Auth · RFC 7523','JWT Profile for Client Authentication',DT('rfc7523'),'Authenticates the client to the authorization server with a signed assertion.'],
+  txnch: ['o','Transaction Challenge','draft-rosomakho-oauth-txn-challenge',DT('draft-rosomakho-oauth-txn-challenge'),'Lets an API refuse one action until it is approved.'],
+  ciba: ['o','CIBA','Client-Initiated Backchannel Authentication','https://openid.net/specs/openid-client-initiated-backchannel-authentication-core-1_0.html','Asks the person to approve on their own device, out of band.'],
+  dtr: ['o','Deferred Token Response','draft-ietf-oauth-deferred-token-response',DT('draft-ietf-oauth-deferred-token-response'),'Lets a token request wait until an approval arrives.'],
+  sdjwt: ['o','SD-JWT · RFC 9901','Selective Disclosure for JWTs',DT('rfc9901'),'Reveals only the claims a verifier needs.'],
+  mls: ['o','MLS · RFC 9420','Messaging Layer Security',DT('rfc9420'),'End-to-end group keys that change as members join and leave.'],
+  ohttp: ['o','Oblivious HTTP · RFC 9458','Oblivious HTTP',DT('rfc9458'),'Hides who is asking from the server that answers.'],
+  pp: ['o','Privacy Pass · RFC 9576','Privacy Pass Architecture',DT('rfc9576'),'Unlinkable tokens that prove authorization without identifying the client.'],
+  status: ['o','Token Status List','draft-ietf-oauth-status-list',DT('draft-ietf-oauth-status-list'),'Lets a verifier check whether a token has been revoked.'],
+  ssf: ['o','Shared Signals (SSF)','OpenID Shared Signals Framework','https://openid.net/specs/openid-sharedsignals-framework-1_0.html','Pushes security events between organizations.'],
+  caep: ['o','CAEP','Continuous Access Evaluation Profile','https://openid.net/specs/openid-caep-1_0.html','Event types that tell a receiver a session or credential changed.'],
+  bclogout: ['o','Back-Channel Logout','OpenID Connect Back-Channel Logout','https://openid.net/specs/openid-connect-backchannel-1_0.html','Ends relying-party sessions when the person signs out.'],
+  set: ['o','SET · RFC 8417','Security Event Token',DT('rfc8417'),'The signed envelope that security events travel in.'],
+  scitt: ['o','SCITT','draft-ietf-scitt-architecture',DT('draft-ietf-scitt-architecture'),'An append-only, witnessed log of signed statements.'],
+  trail: ['o','TRAIL','draft-nassar-agentproto-trail',DT('draft-nassar-agentproto-trail'),'Audit records for agent interactions.'],
+  roughtime: ['o','Roughtime · RFC 10049','Roughtime',DT('rfc10049'),'Signed, verifiable time for records.'],
+
+  // Cisco, posted
+  pace: ['p','PACE -02','draft-nandakumar-agentproto-pace',DT('draft-nandakumar-agentproto-pace'),'One dialog for the whole task, authenticated end to end through relays, with a roster, scoped cancellation that reaches every linked dialog, and a hash-chained history of its states.'],
+  pacehttp: ['p','PACE over HTTP -00','draft-nandakumar-agentproto-pace-http',DT('draft-nandakumar-agentproto-pace-http'),'Runs the same dialog over HTTP, for a bank that hosts its side.'],
+  paceauthz: ['p','PACE Authorization -00','draft-nandakumar-agentproto-pace-authz',DT('draft-nandakumar-agentproto-pace-authz'),'Signed checkpoints for one action, approvals by a named approver, commitments every principal confirms, and the records an auditor needs.'],
+  wptmsg: ['p','WPT Message Binding -01','draft-nandakumar-wimse-wpt-message-binding',DT('draft-nandakumar-wimse-wpt-message-binding'),'Binds a workload proof to one message, so a relay that copies credentials into its own message is caught.'],
+  dbc: ['p','Delegator-Bound Chains -01','draft-nandakumar-wimse-delegator-bound-chains',DT('draft-nandakumar-wimse-delegator-bound-chains'),'Delegation that each delegator signs itself and that only narrows, with a per-chain pseudonym for the person.'],
+  revoke: ['p','Delegation Revocation Events -01','draft-nandakumar-oauth-delegation-revocation',DT('draft-nandakumar-oauth-delegation-revocation'),'Revokes one delegation, and everything below it, across every issuer in the chain.'],
+  abte: ['p','Actor-Bound Token Exchange -00','draft-nandakumar-oauth-actor-bound-token-exchange',DT('draft-nandakumar-oauth-actor-bound-token-exchange'),'Issues a token that only the named actor can use, even after crossing authorization servers.'],
+  sdcard: ['p','Agent SD-Card -00','draft-nandakumar-agent-sd-card',DT('draft-nandakumar-agent-sd-card'),'Agent metadata the agent discloses selectively, for discovery and authentication.'],
+
+  // Cisco, awaiting submission
+  oidcp: ['a','OIDC Profile for Agent Dialogs','draft-nandakumar-agentproto-oidc-profile',GH('draft-nandakumar-agentproto-oidc-profile'),'How an agent uses the person\'s sign-in without ever passing it on as authority.'],
+  kbia: ['a','Key-Bound Identity Assertions','draft-jennings-oauth-key-bound-id','https://github.com/fluffy/moq-mocha/blob/main/draft-jennings-oauth-key-bound-id.md','The identity provider binds the person to a key on their device, so a statement they sign is provably theirs and not their agent\'s.'],
+  dpophs: ['a','DPoP with HTTP Message Signatures','draft-nandakumar-oauth-dpop-httpsig',GH('draft-nandakumar-oauth-dpop-httpsig'),'Lets a DPoP proof cover the request body, such as the amount of a transfer.'],
+  dpopmsg: ['a','DPoP Message Binding','draft-nandakumar-oauth-dpop-message-binding',GH('draft-nandakumar-oauth-dpop-message-binding'),'Binds a DPoP proof to one dialog message, for agents that hold only a DPoP-bound token.'],
+  wptmoqt: ['a','WPT for MOQT Objects','draft-nandakumar-moq-wpt-object-binding',GH('draft-nandakumar-moq-wpt-object-binding'),'Binds a workload proof to a MOQT object and its position in a track.'],
+  topo: ['a','Agentic Dialog Evolution','draft-nandakumar-agentproto-dialog-topologies',GH('draft-nandakumar-agentproto-dialog-topologies'),'Compares a hub composing two-party dialogs with a protocol that carries one evolving dialog state.'],
+  rarn: ['a','Narrowing Authorization Details','draft-nandakumar-oauth-rar-narrowing',GH('draft-nandakumar-oauth-rar-narrowing'),'Rules that let a verifier check that each delegation narrows the one before it.'],
+  withheld: ['a','Withheld Prior Actors','draft-nandakumar-oauth-withheld-actors',GH('draft-nandakumar-oauth-withheld-actors'),'Hides earlier actors in a chain from a party that should not see them, while keeping the chain verifiable.'],
+  pcg: ['a','Principal-Confirmed Grants','draft-nandakumar-oauth-principal-confirmed-grants',GH('draft-nandakumar-oauth-principal-confirmed-grants'),'A grant that the person confirms with their own key, so no agent can approve on their behalf.'],
+  pacemls: ['a','MLS Keys for PACE Dialogs','draft-nandakumar-agentproto-pace-mls',GH('draft-nandakumar-agentproto-pace-mls'),'End-to-end keys for a dialog, so relays and hubs cannot read it.'],
+  ppagents: ['a','Privacy Pass for Delegated Agents','draft-nandakumar-privacypass-delegated-agents',GH('draft-nandakumar-privacypass-delegated-agents'),'Lets a delegated agent search unlinkably, proving authorization without revealing the person.'],
+};
+const CARDS = [
+  [1,'Maya signs in to Pip','Who is the person, and can a statement be proven to come from them rather than their agent?',['oidc','oauth21','par','pkce','rar','dpop','oidcp','kbia']],
+  [2,'Pip uses an unfamiliar tool','Can an agent get a narrow token for a tool it has never seen, with no prior registration?',['mcp','prm','asmeta','cimd','resind','tokex']],
+  [3,'Agents get their own identities','Which agent is this, and does it hold its own key?',['wcreds','wpt','whttpsig','spiffe','aims','httpsig','sdcard','dpophs']],
+  [4,'Pip opens a dialog with Atlas','Are both ends authenticated end to end through relays, and is every message bound to one task?',['moqt','c4m','a2a','dbind','pace','pacehttp','wptmsg','dpopmsg','wptmoqt','topo']],
+  [5,'Delegation down the housing branch','Does authority narrow at every hop, signed by the agent that delegates it?',['tokex','actor','asor','dsdjwt','dbc','rarn','withheld']],
+  [6,'Crossing into the bank','How does delegated authority cross into another organization\'s authorization server?',['idchain','idjag','txn','jwtauth','abte']],
+  [7,'Approving one transfer','May this one action happen, did the person approve it, and can only the approved agent use it?',['txnch','ciba','dtr','paceauthz','abte','pcg','kbia']],
+  [8,'Need to know','Does each party learn only what it needs about the person and the task?',['sdjwt','mls','ohttp','pp','dbc','pacemls','ppagents']],
+  [9,'"Stop the housing search"','Does a stop, and the revocation behind it, reach agents the person has never heard of?',['status','ssf','caep','bclogout','set','revoke','pace']],
+  [10,'After the move','Whose side is the other party on, why is it calling, and can the person decline further contact?',['pace']],
+  [11,'Answering the regulator','Can anyone prove, months later, who authorized what and whether it was within the delegation?',['scitt','trail','roughtime','pace','paceauthz','dbc']],
+];
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function chip(k) {
+  const [t, label, , url] = S[k];
+  const cls = t === 'o' ? 'chip o' : t === 'p' ? 'chip c' : 'chip c a';
+  const logo = t === 'o' ? '' : '<img src="cisco.svg" alt="Cisco">';
+  const pend = t === 'a' ? '<span class="pend">awaiting submission</span>' : '';
+  return `<a class="${cls}" data-k="${k}" href="${url}" target="_blank" rel="noopener">${logo}${esc(label)}${pend}</a>`;
+}
+function card([n, title, q, ks]) {
+  const gap = ks.some(k => S[k][0] === 'o') ? '' : '<div class="gap">No existing standard covers this</div>';
+  return `<article class="glass card" id="step-${n}"><div class="hd"><span class="num">${n}</span><h3>${esc(title)}</h3></div>
+    <p class="q">${esc(q)}</p>${gap}<div class="chips">${ks.map(chip).join('')}</div></article>`;
+}
+document.getElementById('left').innerHTML = CARDS.slice(0, 5).map(card).join('');
+document.getElementById('right').innerHTML = CARDS.slice(5).map(card).join('');
+const used = new Set(CARDS.flatMap(c => c[3]));
+const count = t => [...used].filter(k => S[k][0] === t).length;
+document.getElementById('n-posted').textContent = count('p');
+document.getElementById('n-await').textContent = count('a');
+document.getElementById('n-other').textContent = count('o');
+
+// tooltip
+const tip = document.getElementById('tip');
+function show(el) {
+  const [t, label, doc, url] = S[el.dataset.k];
+  const solves = S[el.dataset.k][4];
+  const steps = CARDS.filter(c => c[3].includes(el.dataset.k)).map(c => c[0]);
+  const badge = t === 'p' ? '<div class="badge"><img src="cisco.svg" alt="">Cisco · posted on Datatracker</div>'
+    : t === 'a' ? '<div class="badge a"><img src="cisco.svg" alt="">Cisco · awaiting submission</div>' : '';
+  const where = url.includes('datatracker') ? 'Datatracker' : url.includes('github.com') ? 'repository' : 'specification';
+  tip.innerHTML = `<div class="tt">${esc(label)}</div><div class="doc">${esc(doc)}</div>${badge}
+    <div class="solves"><b>Solves</b>${esc(solves)}</div>
+    <div class="doc">Used in step${steps.length > 1 ? 's' : ''} ${steps.join(', ')}</div>
+    <div class="go">Click to open the ${where} ↗</div>`;
+  const r = el.getBoundingClientRect();
+  tip.classList.add('on');
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+  let y = r.bottom + 10;
+  if (y + h > innerHeight - 8) y = r.top - h - 10;
+  tip.style.left = x + 'px'; tip.style.top = Math.max(8, y) + 'px';
+}
+const hide = () => tip.classList.remove('on');
+document.addEventListener('mouseover', e => { const c = e.target.closest('.chip[data-k]'); c ? show(c) : hide(); });
+document.addEventListener('focusin', e => { const c = e.target.closest('.chip[data-k]'); if (c) show(c); });
+document.addEventListener('focusout', hide);
+addEventListener('scroll', hide, { passive: true });
+
+// map markers
+let hiT;
+document.querySelectorAll('.mk').forEach(m => m.addEventListener('click', () => {
+  const n = m.dataset.n, c = document.getElementById('step-' + n);
+  document.querySelectorAll('.card.hi, .mk.hi').forEach(x => x.classList.remove('hi'));
+  c.classList.add('hi');
+  document.querySelectorAll(`.mk[data-n="${n}"]`).forEach(x => x.classList.add('hi'));
+  c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  clearTimeout(hiT); hiT = setTimeout(() => document.querySelectorAll('.card.hi, .mk.hi').forEach(x => x.classList.remove('hi')), 2400);
+}));
+
+// filter
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.getElementById('grid').classList.toggle('dim', b.dataset.f === 'cisco');
+}));
+</script>
+</body>
+</html>
