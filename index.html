@@ -151,6 +151,7 @@ h1 { margin: 0 0 6px; font-size: 28px; font-weight: 700; letter-spacing: -.02em;
 .tip .tt { font-weight: 600; font-size: 13.5px; }
 .tip .doc { font-size: 11.5px; color: var(--muted); margin-top: 2px; word-break: break-all; }
 .tip .solves { margin: 8px 0; font-size: 13px; }
+.tip .solves.gen { font-size: 12px; color: var(--muted); }
 .tip .solves b { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; display: block; margin-bottom: 2px; }
 .tip .go { font-size: 12px; font-weight: 600; color: var(--cisco-text); }
 .tip .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; margin-top: 6px; color: var(--cisco-text); }
@@ -199,7 +200,7 @@ footer a { color: inherit; }
     <div>
       <h1>Securing AI Agents Across Organizations</h1>
       <p class="sub">Which standard solves which problem, step by step, as Maya's personal agent hires other agents to move Maya from Berlin to Lisbon. The task follows the walkthrough in
-        <a href="https://github.com/suhasHere/draft-nandakumar-agentproto-multi-agent-identity" target="_blank" rel="noopener">AI Identity Management Across Agents and Organizations</a>. Hover over a standard to see what it solves, and click to open it.</p>
+        <a href="https://github.com/suhasHere/draft-nandakumar-agentproto-multi-agent-identity" target="_blank" rel="noopener">AI Identity Management Across Agents and Organizations</a>. Hover over a standard to see what it does in that step, and click to open it.</p>
     </div>
     <div class="controls">
       <div class="legend">
@@ -391,6 +392,106 @@ const CARDS = [
   [10,'After the move','Whose side is the other party on, why is it calling, and can the person decline further contact?',['pace','pacetel','stir','rcd','unsub'],'Only PACE covers this for agents; existing standards cover phone and email'],
   [11,'Answering the regulator','Can anyone prove, months later, who authorized what and whether it was within the delegation?',['scitt','trail','roughtime','pace','paceauthz','dbc']],
 ];
+const HOW = {
+  1: {
+    oidc: 'Pip receives an ID Token for Maya from the OpenID Provider, checks its signature, audience and nonce, and starts its own session. The pairwise subject keeps other parties from linking Maya.',
+    oauth21: 'Pip, a confidential client, gets the relocation grant through the authorization code flow at AS-P.',
+    par: 'Pip pushes the authorization request to AS-P over a back channel, so the browser carries only a request_uri.',
+    pkce: 'Pip sends a code_challenge and redeems the code with the verifier, so an intercepted code is useless.',
+    rar: 'The request carries authorization_details for the relocation, which Maya consents to.',
+    dpop: 'Pip redeems the code with a DPoP proof from its own key k, so the relocation token T0 is bound to k.',
+    oidcp: 'Says how Pip uses the sign-in for its own session and never forwards the ID Token or T0 as authority.',
+    kbia: 'Maya\'s OpenID Provider binds Maya to a key m in the phone\'s secure hardware, usable only after the fingerprint, so a statement signed with m is provably Maya\'s.'
+  },
+  2: {
+    mcp: 'Pip calls a listings tool it has never used, and the tool answers 401 to start authorization.',
+    prm: 'The 401 points to the tool\'s metadata, which names its authorization server. Pip checks that the resource matches the URL it called.',
+    asmeta: 'Pip fetches the authorization server\'s metadata and checks that the issuer matches.',
+    cimd: 'Pip\'s client_id is a URL serving its metadata document, so the listings authorization server needs no prior registration.',
+    resind: 'Pip asks for a token whose audience is this tool alone, so it cannot be reused at another.',
+    tokex: 'When the tool calls an upstream API, it gets its own token by exchange rather than forwarding Pip\'s.'
+  },
+  3: {
+    wcreds: 'Each platform issues its agents a Workload Identity Token naming the agent and a key only that instance holds.',
+    wpt: 'On each HTTP request an agent proves it holds its key, bound to the target and to the other tokens on the request.',
+    whttpsig: 'Where the body matters, as for a transfer, the agent signs the method, path and body instead.',
+    spiffe: 'Platforms attest each agent from node and container attributes before issuing its identity.',
+    aims: 'Keeps which software is calling separate from on whose behalf, so each can be withdrawn alone.',
+    httpsig: 'The signature format the WIMSE and DPoP variants use to cover the request body.',
+    sdcard: 'An agent describes itself with claims it discloses selectively to the peer that asks.',
+    dpophs: 'An agent that holds a DPoP-bound token covers the transfer body with its DPoP key.'
+  },
+  4: {
+    moqt: 'Pip and Atlas share no server and talk through MOQT relays that terminate TLS on each hop.',
+    c4m: 'Each relay authorizes only the tracks it carries.',
+    a2a: 'Pip reads Atlas\'s Agent Card for claims about Atlas, but not proof that it is talking to Atlas.',
+    dbind: 'HTTP calls made for the dialog carry the dialog context, covered by the workload proof.',
+    pace: 'Pip opens d-task with OPEN, Atlas answers ACCEPT and Pip answers UPDATE. Each proof echoes the other\'s nonce, so both ends are authenticated end to end through the relays.',
+    pacehttp: 'The same dialog over HTTP, which d-bank uses later when the bank hosts its side.',
+    wptmsg: 'Pip\'s proof covers the hash of the OPEN itself, so a relay that copies the credentials into its own OPEN fails.',
+    dpopmsg: 'An agent that holds only a DPoP-bound token makes the same message-bound proof with its DPoP key.',
+    wptmoqt: 'The proof also covers the MOQT object\'s track and position, so a relay cannot move it.',
+    topo: 'Compares a hub that composes two-party dialogs with one dialog the protocol carries, the choice behind d-task and the dialogs linked to it.'
+  },
+  5: {
+    tokex: 'A scout presents its chain as the subject_token at the listings authorization server and gets a short-lived token bound to its key.',
+    actor: 'The act claim records who acted for whom, but on its own only informs.',
+    asor: 'Delegation tokens chained from agent to agent, the base the housing chain builds on.',
+    dsdjwt: 'An alternative form for the same chain, as selectively disclosable SD-JWTs.',
+    dbc: 'Pip signs DT_1 for Atlas, and Atlas signs DT_2 for the housing agent, each with its own key, the parent\'s hash and the dialog it came from, so only the delegator can make a link.',
+    rarn: 'Gives the housing agent a defined way to check that "deposit, at most €400" is no broader than "housing, at most €1,000".',
+    withheld: 'Lets a verifier down the chain check it without seeing every earlier actor.'
+  },
+  6: {
+    idchain: 'Atlas trades the hand-off token at AS-P for a grant addressed to the bank\'s authorization server.',
+    idjag: 'Plays the role of that grant when Maya\'s identity provider issues it instead.',
+    txn: 'Inside the bank, internal calls carry a Transaction Token with the subject and the dialog, not Atlas\'s token.',
+    jwtauth: 'Atlas presents the grant to AS-B as a JWT assertion.',
+    abte: 'Binds the bank token to Atlas\'s key, so it stays usable only by Atlas after crossing authorization servers.'
+  },
+  7: {
+    txnch: 'The payment API refuses the €1,520 transfer with a signed challenge naming exactly this transfer and Ledger\'s key.',
+    ciba: 'Used when the approver is Maya\'s identity provider rather than the bank.',
+    dtr: 'Atlas redeems the challenge with a deferred request and polls while the bank asks Maya.',
+    paceauthz: 'Ledger\'s checkpoint request travels up through Atlas to Pip, and each signed response hashes the request it answers and may only narrow it, so €1,520 can become €1,500 but never more.',
+    abte: 'Without a resource challenge, Atlas gets a single-use token bound to Ledger\'s key by actor-bound exchange.',
+    pcg: 'Maya could confirm the relocation grant itself with m when it is set up, so every receiver sees that Maya set its limits.',
+    kbia: 'Maya\'s phone signs the €1,500 confirmation with m after the fingerprint, and the KBIA proves it was Maya, not Pip.'
+  },
+  8: {
+    sdjwt: 'Scouts receive Maya\'s budget and dates as disclosed claims, not Maya\'s name or bank.',
+    mls: 'Each dialog\'s content is encrypted under its own group, and keys change when a scout leaves.',
+    ohttp: 'Scouts search through an oblivious relay, so the listings server never sees their address.',
+    pp: 'Unlinkable tokens let a scout prove it may search without saying who it is.',
+    dbc: 'Each chain names Maya by a per-chain pseudonym that only the root issuer can resolve.',
+    pacemls: 'Puts each PACE dialog under its own MLS group, so relays and hubs route without reading.',
+    ppagents: 'The housing agent hands each scout 50 tokens from its delegation, so the listings server learns only that an authorized agent searched.'
+  },
+  9: {
+    status: 'Pip marks DT_1 invalid in its status list, and the listings authorization server refuses any chain that contains it.',
+    ssf: 'Carries the same cascade when it starts from Maya\'s identity provider.',
+    caep: 'A session-revoked event from Maya\'s identity provider starts the same cascade from Pip.',
+    bclogout: 'If Maya signs out at the OpenID Provider, the logout token starts the same cascade from Pip.',
+    set: 'The signed envelope Pip\'s revocation event travels in, and each agent relays it wrapped in its own.',
+    revoke: 'Pip revokes DT_1 by issuer and identifier, and Atlas and the housing agent relay it to every holder of a credential derived from it, including scouts Pip never heard of.',
+    pace: 'CANCEL with scope subtree stops the work in every linked dialog, and the aggregated answer tells Maya the €400 deposit already took effect.'
+  },
+  10: {
+    pace: 'The bank\'s agent must state a purpose and a basis to open a dialog. Pip ends it with contact limits, and later contact is refused as unwanted. Pairwise identifiers keep the bank from linking Maya elsewhere.',
+    pacetel: 'Carries the same dialog over a phone call, and records what STIR attested about the caller.',
+    stir: 'Attests the calling number for a phone call, but not on whose behalf an agent calls.',
+    rcd: 'A phone call can carry a signed call reason, the closest analogue to a stated purpose.',
+    unsub: 'Email can stop further contact with one action, the closest analogue to contact limits.'
+  },
+  11: {
+    scitt: 'Each party logs the signed objects it relied on and keeps a receipt for each.',
+    trail: 'An alternative audit log with witnessed tree heads, keyed by dialog.',
+    roughtime: 'Gives verifiable time for when each record was accepted.',
+    pace: 'The TERMINATE result and each dialog\'s log, naming every entry by sender and position, show that Ledger acted on Atlas\'s response and not another.',
+    paceauthz: 'The checkpoints, the challenge and Maya\'s confirmation verify from public keys alone, so Maya\'s agreement to €1,500 does not rest on Pip\'s word.',
+    dbc: 'On the housing branch every link verifies, and only resolving the pseudonym to Maya needs the root issuer.'
+  }
+};
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function chip(k) {
   const [t, label, , url] = S[k];
@@ -417,12 +518,16 @@ const tip = document.getElementById('tip');
 function show(el) {
   const [t, label, doc, url] = S[el.dataset.k];
   const solves = S[el.dataset.k][4];
+  const card = el.closest('.card');
+  const n = card ? +card.id.slice(5) : 0;
+  const here = n && HOW[n] && HOW[n][el.dataset.k];
   const steps = CARDS.filter(c => c[3].includes(el.dataset.k)).map(c => c[0]);
   const badge = t === 'p' ? '<div class="badge"><img src="cisco.svg" alt="">Cisco · posted on Datatracker</div>'
     : t === 'a' ? '<div class="badge a"><img src="cisco.svg" alt="">Cisco · awaiting submission</div>' : '';
   const where = url.includes('datatracker') ? 'Datatracker' : url.includes('github.com') ? 'repository' : 'specification';
   tip.innerHTML = `<div class="tt">${esc(label)}</div><div class="doc">${esc(doc)}</div>${badge}
-    <div class="solves"><b>Solves</b>${esc(solves)}</div>
+    ${here ? `<div class="solves"><b>In step ${n}</b>${esc(here)}</div>` : ''}
+    <div class="solves${here ? ' gen' : ''}"><b>${here ? 'In general' : 'Solves'}</b>${esc(solves)}</div>
     <div class="doc">Used in step${steps.length > 1 ? 's' : ''} ${steps.join(', ')}</div>
     <div class="go">Click to open the ${where} ↗</div>`;
   const r = el.getBoundingClientRect();
