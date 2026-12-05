@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agentic Standards Map</title>
 <meta name="description" content="Which security standard solves which problem when AI agents act for a person across organizations, following one task end to end.">
@@ -97,6 +98,7 @@ h1 { margin: 0 0 6px; font-size: 28px; font-weight: 700; letter-spacing: -.02em;
 .sub a { color: inherit; }
 .controls { display: flex; flex-direction: column; gap: 12px; align-items: flex-end; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.controls .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
 .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--chip); border: 1px solid var(--edge); }
 .seg button {
   border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 500;
@@ -213,9 +215,16 @@ footer a { color: inherit; }
         <div class="stat"><b id="n-await">0</b>awaiting submission</div>
         <div class="stat"><b id="n-other">0</b>existing standards</div>
       </div>
-      <div class="seg" role="group" aria-label="Filter">
-        <button type="button" aria-pressed="true" data-f="all">All</button>
-        <button type="button" aria-pressed="false" data-f="cisco">Highlight Cisco work</button>
+      <div class="row">
+        <div class="seg" id="theme" role="group" aria-label="Theme">
+          <button type="button" aria-pressed="true" data-t="auto">Auto</button>
+          <button type="button" aria-pressed="false" data-t="light">Light</button>
+          <button type="button" aria-pressed="false" data-t="dark">Dark</button>
+        </div>
+        <div class="seg" id="filter" role="group" aria-label="Filter">
+          <button type="button" aria-pressed="true" data-f="all">All</button>
+          <button type="button" aria-pressed="false" data-f="cisco">Highlight Cisco work</button>
+        </div>
       </div>
     </div>
   </header>
@@ -556,9 +565,21 @@ document.querySelectorAll('.mk').forEach(m => m.addEventListener('click', () => 
 }));
 
 // filter
-document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+document.querySelectorAll('#filter button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#filter button').forEach(x => x.setAttribute('aria-pressed', x === b));
   document.getElementById('grid').classList.toggle('dim', b.dataset.f === 'cisco');
+}));
+
+// theme
+const themeBtns = document.querySelectorAll('#theme button');
+const markTheme = t => themeBtns.forEach(x => x.setAttribute('aria-pressed', x.dataset.t === t));
+markTheme(document.documentElement.dataset.theme || 'auto');
+themeBtns.forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.t;
+  if (t === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  try { t === 'auto' ? localStorage.removeItem('theme') : localStorage.setItem('theme', t); } catch (e) {}
+  markTheme(t);
 }));
 </script>
 </body>
