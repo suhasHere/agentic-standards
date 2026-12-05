@@ -349,6 +349,9 @@ const S = {
   set: ['o','SET · RFC 8417','Security Event Token',DT('rfc8417'),'The signed envelope that security events travel in.'],
   scitt: ['o','SCITT','draft-ietf-scitt-architecture',DT('draft-ietf-scitt-architecture'),'An append-only, witnessed log of signed statements.'],
   trail: ['o','TRAIL','draft-nassar-agentproto-trail',DT('draft-nassar-agentproto-trail'),'Audit records for agent interactions.'],
+  stir: ['o','STIR · RFC 8224','Authenticated Identity Management in SIP',DT('rfc8224'),'Attests the calling phone number, but not who the caller acts for.'],
+  rcd: ['o','Rich Call Data · RFC 9795','PASSporT Extension for Rich Call Data',DT('rfc9795'),'Carries a signed caller name, logo, and call reason with a phone call.'],
+  unsub: ['o','One-Click Unsubscribe · RFC 8058','Signaling One-Click Functionality for List Email Headers',DT('rfc8058'),'Lets a person stop further email from a sender with one action.'],
   roughtime: ['o','Roughtime · RFC 10049','Roughtime',DT('rfc10049'),'Signed, verifiable time for records.'],
 
   // Cisco, posted
@@ -372,6 +375,7 @@ const S = {
   withheld: ['a','Withheld Prior Actors','draft-nandakumar-oauth-withheld-actors',GH('draft-nandakumar-oauth-withheld-actors'),'Hides earlier actors in a chain from a party that should not see them, while keeping the chain verifiable.'],
   pcg: ['a','Principal-Confirmed Grants','draft-nandakumar-oauth-principal-confirmed-grants',GH('draft-nandakumar-oauth-principal-confirmed-grants'),'A grant that the person confirms with their own key, so no agent can approve on their behalf.'],
   pacemls: ['a','MLS Keys for PACE Dialogs','draft-nandakumar-agentproto-pace-mls',GH('draft-nandakumar-agentproto-pace-mls'),'End-to-end keys for a dialog, so relays and hubs cannot read it.'],
+  pacetel: ['a','PACE for Telephony','draft-nandakumar-agentproto-pace-telephony',GH('draft-nandakumar-agentproto-pace-telephony'),'Carries an agent dialog over SIP and the PSTN, and records what STIR attested about the call.'],
   ppagents: ['a','Privacy Pass for Delegated Agents','draft-nandakumar-privacypass-delegated-agents',GH('draft-nandakumar-privacypass-delegated-agents'),'Lets a delegated agent search unlinkably, proving authorization without revealing the person.'],
 };
 const CARDS = [
@@ -384,7 +388,7 @@ const CARDS = [
   [7,'Approving one transfer','May this one action happen, did the person approve it, and can only the approved agent use it?',['txnch','ciba','dtr','paceauthz','abte','pcg','kbia']],
   [8,'Need to know','Does each party learn only what it needs about the person and the task?',['sdjwt','mls','ohttp','pp','dbc','pacemls','ppagents']],
   [9,'"Stop the housing search"','Does a stop, and the revocation behind it, reach agents the person has never heard of?',['status','ssf','caep','bclogout','set','revoke','pace']],
-  [10,'After the move','Whose side is the other party on, why is it calling, and can the person decline further contact?',['pace']],
+  [10,'After the move','Whose side is the other party on, why is it calling, and can the person decline further contact?',['pace','pacetel','stir','rcd','unsub'],'Only PACE covers this for agents; existing standards cover phone and email'],
   [11,'Answering the regulator','Can anyone prove, months later, who authorized what and whether it was within the delegation?',['scitt','trail','roughtime','pace','paceauthz','dbc']],
 ];
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -395,8 +399,8 @@ function chip(k) {
   const pend = t === 'a' ? '<span class="pend">awaiting submission</span>' : '';
   return `<a class="${cls}" data-k="${k}" href="${url}" target="_blank" rel="noopener">${logo}${esc(label)}${pend}</a>`;
 }
-function card([n, title, q, ks]) {
-  const gap = ks.some(k => S[k][0] === 'o') ? '' : '<div class="gap">No existing standard covers this</div>';
+function card([n, title, q, ks, note]) {
+  const gap = note ? `<div class="gap">${esc(note)}</div>` : ks.some(k => S[k][0] === 'o') ? '' : '<div class="gap">No existing standard covers this</div>';
   return `<article class="glass card" id="step-${n}"><div class="hd"><span class="num">${n}</span><h3>${esc(title)}</h3></div>
     <p class="q">${esc(q)}</p>${gap}<div class="chips">${ks.map(chip).join('')}</div></article>`;
 }
