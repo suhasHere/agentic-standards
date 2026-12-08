@@ -32,6 +32,8 @@
   --shadow-hi: 0 2px 4px rgba(20,40,80,.08), 0 16px 40px rgba(20,40,80,.16);
   --line: #8aa0c2;
   --dom: rgba(255,255,255,.55);
+  --panel: #f7f9fc;
+  --arrow: #3a5fb0;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -55,6 +57,8 @@
     --shadow-hi: 0 2px 4px rgba(0,0,0,.35), 0 16px 40px rgba(0,0,0,.5);
     --line: #5d7096;
     --dom: rgba(255,255,255,.05);
+    --panel: #131b2c;
+    --arrow: #8fb0ff;
   }
 }
 :root[data-theme="dark"] {
@@ -66,6 +70,7 @@
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
   --shadow-hi: 0 2px 4px rgba(0,0,0,.35), 0 16px 40px rgba(0,0,0,.5);
   --line: #5d7096; --dom: rgba(255,255,255,.05);
+  --panel: #131b2c; --arrow: #8fb0ff;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -168,6 +173,76 @@ h1 { margin: 0 0 6px; font-size: 28px; font-weight: 700; letter-spacing: -.02em;
 footer { margin-top: 14px; color: var(--muted); font-size: 12px; text-align: center; }
 footer a { color: inherit; }
 
+/* call flow popup */
+.flowbtn {
+  margin-top: 12px; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12.5px; font-weight: 600;
+  color: var(--text); background: var(--glass-strong); border: 1px solid var(--edge); border-radius: 999px;
+  padding: 6px 12px; cursor: pointer; box-shadow: var(--shadow); transition: transform .15s;
+}
+.flowbtn:hover, .flowbtn:focus-visible { transform: translateY(-1px); outline: 2px solid var(--cisco); outline-offset: 1px; }
+.flowbtn svg { width: 14px; height: 14px; }
+dialog.flow {
+  width: min(1180px, calc(100vw - 24px)); max-width: none; max-height: calc(100vh - 24px); padding: 0;
+  border: 1px solid var(--stroke); border-radius: 20px; background: var(--panel); color: var(--text);
+  box-shadow: var(--shadow-hi); overflow: hidden;
+}
+dialog.flow[open] { display: flex; flex-direction: column; }
+dialog.flow::backdrop { background: rgba(10,18,34,.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.fhd { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: start; padding: 20px 24px 16px; border-bottom: 1px solid var(--edge); }
+.fhd .num { width: 32px; height: 32px; font-size: 14px; margin-top: 2px; }
+.fhd h2 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.fhd p { margin: 4px 0 0; color: var(--muted); font-size: 14px; max-width: 760px; }
+.fhd .x { border: 1px solid var(--edge); background: var(--chip); color: var(--text); width: 34px; height: 34px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; }
+.fhd .x:focus-visible { outline: 2px solid var(--cisco); }
+.fnav { display: flex; gap: 6px; grid-column: 2 / -1; margin-top: 8px; flex-wrap: wrap; }
+.fnav button { border: 1px solid var(--edge); background: var(--chip); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+.fnav button:hover, .fnav button:focus-visible { color: var(--text); outline: none; border-color: var(--cisco); }
+.fbody { overflow: auto; padding: 0 24px 24px; }
+.fsec { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 20px 0 8px; }
+.fkey { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.fkey span { display: inline-flex; align-items: center; gap: 8px; }
+.fkey i { display: inline-block; width: 26px; border-top: 2px solid var(--arrow); }
+.fkey i.d { border-top-style: dashed; }
+.fkey i.s { width: 12px; height: 12px; border: 2px solid var(--arrow); border-radius: 3px; }
+
+.seq { --n: 4; min-width: calc(var(--n) * 132px); }
+.seq .heads, .seq .rows { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.seq .heads { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: 10px 0 8px; }
+.seq .head { margin: 0 6px; padding: 8px 6px; text-align: center; font-size: 13px; font-weight: 600; border-radius: 12px; background: var(--glass-strong); border: 1px solid var(--edge); box-shadow: var(--shadow); }
+.seq .head small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.seq .rows { position: relative; padding: 4px 0 12px; row-gap: 4px; }
+.seq .lanes { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); pointer-events: none; }
+.seq .lanes i { justify-self: center; border-left: 1.5px dashed var(--line); opacity: .7; }
+.seq .m { position: relative; z-index: 1; padding: 6px 0 8px; }
+.seq .lbl { text-align: center; font-size: 13.5px; line-height: 1.4; padding: 0 8px 5px; }
+.seq .lbl .t { display: inline-block; max-width: 460px; padding: 2px 8px; border-radius: 8px; background: var(--panel); }
+.seq .no { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; margin-right: 6px; border-radius: 999px; background: var(--arrow); color: var(--panel); font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.seq .ln { position: relative; border-top: 2px solid var(--arrow); }
+.seq .m.r .ln { border-top-style: dashed; }
+.seq .ln::after { content: ""; position: absolute; top: -7px; border: 6px solid transparent; }
+.seq .m.ltr .ln::after { right: -2px; border-left: 9px solid var(--arrow); border-right-width: 0; }
+.seq .m.rtl .ln::after { left: -2px; border-right: 9px solid var(--arrow); border-left-width: 0; }
+.seq .tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 5px; }
+.chip.sm { font-size: 11px; padding: 2px 8px; gap: 4px; }
+.chip.sm img { height: 9px; }
+.chip.sm .pend { display: none; }
+.seq .self { position: relative; z-index: 1; padding: 5px 0; }
+.seq .self .box { margin-left: 25%; margin-right: 4px; padding: 7px 12px; font-size: 13px; line-height: 1.4; background: var(--glass-strong); border: 1px solid var(--edge); border-left: 3px solid var(--arrow); border-radius: 0 12px 12px 0; }
+.seq .self.end .box { margin-left: 4px; margin-right: 25%; border-left: 1px solid var(--edge); border-right: 3px solid var(--arrow); border-radius: 12px 0 0 12px; text-align: right; }
+.seq .self .tags { justify-content: flex-start; }
+.seq .self.end .tags { justify-content: flex-end; }
+.seq .note { grid-column: 1 / -1; position: relative; z-index: 1; justify-self: center; max-width: 80%; margin: 8px 0; padding: 6px 14px; font-size: 12.5px; color: var(--muted); text-align: center; background: var(--panel); border: 1px dashed var(--line); border-radius: 999px; }
+.seq .note .tags { margin-top: 4px; }
+
+.uses { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.uses td { padding: 10px 12px; border-top: 1px solid var(--edge); vertical-align: top; }
+.uses td:first-child { width: 1%; white-space: nowrap; }
+.uses td.n { color: var(--muted); font-size: 12px; white-space: nowrap; }
+@media (max-width: 760px) {
+  .fhd { padding: 16px; } .fbody { padding: 0 16px 16px; }
+  .uses td:first-child { white-space: normal; }
+}
+
 /* map */
 .dom rect.box { fill: var(--dom); stroke: var(--line); stroke-width: 1; }
 .dom text.lbl { fill: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
@@ -202,7 +277,7 @@ footer a { color: inherit; }
     <div>
       <h1>Securing AI Agents Across Organizations</h1>
       <p class="sub">Which standard solves which problem, step by step, as Maya's personal agent hires other agents to move Maya from Berlin to Lisbon. The task follows the walkthrough in
-        <a href="https://github.com/suhasHere/draft-nandakumar-agentproto-multi-agent-identity" target="_blank" rel="noopener">AI Identity Management Across Agents and Organizations</a>. Hover over a standard to see what it does in that step, and click to open it.</p>
+        <a href="https://github.com/suhasHere/draft-nandakumar-agentproto-multi-agent-identity" target="_blank" rel="noopener">AI Identity Management Across Agents and Organizations</a>. Hover over a standard to see what it does in that step, and click to open it. Open a step's call flow to see every message, who sends it to whom, and the standards each message uses.</p>
     </div>
     <div class="controls">
       <div class="legend">
@@ -309,6 +384,15 @@ footer a { color: inherit; }
   </section>
   <footer>Drafts awaiting submission link to their working repositories, which may stay private until the draft is submitted. Others link to the IETF Datatracker or the publishing body.</footer>
 </div>
+<dialog class="flow" id="flow" aria-labelledby="flow-title" data-step="0">
+  <div class="fhd">
+    <span class="num" id="flow-num">1</span>
+    <div><h2 id="flow-title"></h2><p id="flow-q"></p></div>
+    <button type="button" class="x" id="flow-close" aria-label="Close">×</button>
+    <div class="fnav"><button type="button" id="flow-prev">← Previous step</button><button type="button" id="flow-next">Next step →</button></div>
+  </div>
+  <div class="fbody" id="flow-body"></div>
+</dialog>
 <div class="tip" id="tip" role="tooltip"></div>
 
 <script>
@@ -511,8 +595,9 @@ function chip(k) {
 }
 function card([n, title, q, ks, note]) {
   const gap = note ? `<div class="gap">${esc(note)}</div>` : ks.some(k => S[k][0] === 'o') ? '' : '<div class="gap">No existing standard covers this</div>';
-  return `<article class="glass card" id="step-${n}"><div class="hd"><span class="num">${n}</span><h3>${esc(title)}</h3></div>
-    <p class="q">${esc(q)}</p>${gap}<div class="chips">${ks.map(chip).join('')}</div></article>`;
+  return `<article class="glass card" id="step-${n}" data-step="${n}"><div class="hd"><span class="num">${n}</span><h3>${esc(title)}</h3></div>
+    <p class="q">${esc(q)}</p>${gap}<div class="chips">${ks.map(chip).join('')}</div>
+    <button type="button" class="flowbtn" data-flow="${n}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 2v12M13 2v12M3 5h8.5M11 3.5 12.5 5 11 6.5M13 10H4.5M5 8.5 3.5 10 5 11.5"/></svg>Call flow and standards</button></article>`;
 }
 document.getElementById('left').innerHTML = CARDS.slice(0, 5).map(card).join('');
 document.getElementById('right').innerHTML = CARDS.slice(5).map(card).join('');
@@ -527,8 +612,8 @@ const tip = document.getElementById('tip');
 function show(el) {
   const [t, label, doc, url] = S[el.dataset.k];
   const solves = S[el.dataset.k][4];
-  const card = el.closest('.card');
-  const n = card ? +card.id.slice(5) : 0;
+  const card = el.closest('[data-step]');
+  const n = card ? +card.dataset.step : 0;
   const here = n && HOW[n] && HOW[n][el.dataset.k];
   const steps = CARDS.filter(c => c[3].includes(el.dataset.k)).map(c => c[0]);
   const badge = t === 'p' ? '<div class="badge"><img src="cisco.svg" alt="">Cisco · posted on Datatracker</div>'
@@ -551,7 +636,252 @@ const hide = () => tip.classList.remove('on');
 document.addEventListener('mouseover', e => { const c = e.target.closest('.chip[data-k]'); c ? show(c) : hide(); });
 document.addEventListener('focusin', e => { const c = e.target.closest('.chip[data-k]'); if (c) show(c); });
 document.addEventListener('focusout', hide);
-addEventListener('scroll', hide, { passive: true });
+addEventListener('scroll', hide, { passive: true, capture: true });
+
+// call flows: participants, then messages [from, to, what is exchanged, standards, isResponse].
+// from === to is a check a party makes, and ['-', text, standards] is a note across the flow.
+const FLOWS = {
+  1: { p: [['maya','Maya'],['phone','Maya\'s phone'],['pip','Pip','Domain P'],['op','Maya\'s OP','identity provider'],['asp','AS-P','Domain P']], m: [
+    ['maya','pip','Maya opens Pip',[]],
+    ['pip','op','Log Maya in, with a fresh nonce',['oidc']],
+    ['op','maya','Authenticate Maya',['oidc']],
+    ['op','pip','ID Token for Pip alone, with a pairwise subject',['oidc'],1],
+    ['pip','pip','Check signature, issuer, audience, expiry and nonce, then start Pip\'s own session',['oidc','oidcp']],
+    ['pip','asp','Push the request for "relocation, up to €5,000" with a signed client assertion and a code challenge',['par','jwtauth','pkce','rar']],
+    ['asp','pip','request_uri, a reference to the pushed request',['par'],1],
+    ['pip','asp','Browser carries only client_id and request_uri',['par']],
+    ['asp','op','Authenticate Maya, who already has a session',['oidc']],
+    ['maya','asp','Consent to the relocation grant',['rar']],
+    ['asp','pip','Authorization code',['oauth21'],1],
+    ['pip','asp','Code, code verifier, fresh client assertion and a DPoP proof made with Pip\'s own key k',['pkce','jwtauth','dpop']],
+    ['asp','pip','Access token T0 bound to k, and a refresh token',['oauth21','dpop'],1],
+    ['-','Separately, once, on Maya\'s phone',[]],
+    ['phone','phone','Create key m in secure hardware, usable only after Maya\'s fingerprint',['kbia']],
+    ['phone','op','Exchange its own ID Token, with a DPoP proof made with m',['tokex','dpop']],
+    ['op','phone','KBIA binding Maya to m, with key_uv',['kbia'],1],
+    ['-','Pip never forwards the ID Token or T0. Other agents only ever get new credentials that name them.',['oidcp']],
+  ]},
+  2: { p: [['pip','Pip','Domain P'],['mcp','Listings MCP server','Domain L'],['las','Listings AS','Domain L'],['up','Upstream API']], m: [
+    ['pip','mcp','Tool call with no token',['mcp']],
+    ['mcp','pip','401, with WWW-Authenticate pointing to its metadata',['mcp','prm'],1],
+    ['pip','mcp','Fetch Protected Resource Metadata',['prm']],
+    ['mcp','pip','resource is this URL, and its authorization server is Listings AS',['prm'],1],
+    ['pip','las','Fetch AS metadata and check the issuer matches',['asmeta']],
+    ['pip','las','Authorization request, client_id is Pip\'s metadata URL, resource is the MCP server, narrow scope',['cimd','resind','oauth21']],
+    ['las','pip','Fetch Pip\'s Client ID Metadata Document',['cimd']],
+    ['pip','las','Redirect URIs and jwks_uri',['cimd'],1],
+    ['las','pip','Token whose aud is this server alone and whose cnf is Pip\'s DPoP key',['resind','dpop'],1],
+    ['pip','mcp','Tool call with the token and a fresh DPoP proof',['mcp','dpop']],
+    ['mcp','mcp','Check signature, aud, exp, scope, and that the proof was made with the cnf key',['dpop']],
+    ['mcp','up','Call upstream with its own exchanged token, never Pip\'s',['tokex']],
+    ['mcp','pip','Listings, treated as data and never as authorization',['mcp'],1],
+  ]},
+  3: { p: [['plat','Atlas\'s platform','Domain A'],['atlas','Atlas','Domain A'],['rcv','Any receiver']], m: [
+    ['atlas','atlas','Generate a key that never leaves this instance',['wcreds']],
+    ['plat','atlas','Attest the workload from node and container attributes',['spiffe']],
+    ['plat','atlas','Workload Identity Token naming wimse://atlas… and confirming the key',['wcreds'],1],
+    ['atlas','rcv','Agent description, disclosing only the claims this peer needs',['sdcard']],
+    ['atlas','rcv','Request with the WIT and a WPT bound to the target (aud), the WIT (wth) and other tokens (tth)',['wcreds','wpt']],
+    ['-','Where the body matters, as for a transfer',[]],
+    ['atlas','rcv','HTTP Message Signature over method, path and body',['whttpsig','httpsig','dpophs']],
+    ['rcv','rcv','Verify the WIT under Domain A\'s trust bundle, then the proof under the key the WIT confirms',['wcreds','wpt']],
+    ['rcv','rcv','The WIT says which software is calling. Delegation says on whose behalf.',['aims']],
+    ['rcv','atlas','Response',[],1],
+  ]},
+  4: { p: [['pip','Pip','Domain P'],['relays','MOQT relays','relay operators'],['atlas','Atlas','Domain A']], m: [
+    ['pip','atlas','Read Atlas\'s Agent Card or SD-Card, which are claims and not proof',['a2a','sdcard']],
+    ['pip','relays','OPEN d-task with nonce N_a, the delegations for Atlas, and a WPT whose mth hashes this OPEN',['pace','wptmsg']],
+    ['relays','relays','Authorize only the tracks they carry. They can read the credentials but not reuse them.',['moqt','c4m']],
+    ['relays','atlas','Forward the OPEN as MOQT objects',['moqt','wptmoqt']],
+    ['atlas','atlas','Verify the delegations and the proof, and check mth against the OPEN received',['pace','wptmsg']],
+    ['atlas','pip','ACCEPT through the relays, proof echoes N_a and adds N_b',['pace'],1],
+    ['pip','atlas','UPDATE through the relays, proof echoes N_b',['pace']],
+    ['-','Both ends have now signed the other\'s fresh nonce, so both are authenticated end to end',[]],
+    ['pip','atlas','HTTP calls made for the dialog carry Dialog-Context, covered by the proof',['dbind','pacehttp']],
+    ['-','An agent with only a DPoP-bound token makes the same message-bound proof with its DPoP key',['dpopmsg']],
+    ['-','One dialog carries the task, instead of a hub joining two-party dialogs',['topo']],
+  ]},
+  5: { p: [['asp','AS-P','Domain P'],['pip','Pip','Domain P'],['atlas','Atlas','Domain A'],['ha','Housing agent','Domain A'],['sc','8 scouts','Domain A'],['las','Listings AS','Domain L']], m: [
+    ['asp','pip','Root DT_0 for "relocation, at most €5,000", naming Maya by a per-chain pseudonym, del_bind delegator',['dbc','asor'],1],
+    ['pip','atlas','DT_1 signed by Pip, "housing, at most €1,000", for Atlas\'s key, with DT_0\'s hash',['dbc','asor']],
+    ['atlas','ha','OPEN d-housing with DT_0, DT_1 and DT_2, where DT_2 is "deposit, at most €400" and ctx is d-task',['dbc','pace']],
+    ['ha','ha','Check each link\'s signer, that it only narrows, parent hash, no repeated agent, and the dialog',['dbc','rarn','withheld']],
+    ['ha','sc','OPEN d-scouts, each scout gets a narrower search-only link',['dbc']],
+    ['sc','las','Token exchange with the chain as subject_token',['tokex','actor']],
+    ['las','las','Verify the chain and the status of every link',['dbc','status']],
+    ['las','sc','Short-lived token bound to the scout\'s key',['tokex','dpop'],1],
+    ['-','The same chain could also be carried as Delegate SD-JWTs',['dsdjwt']],
+  ]},
+  6: { p: [['pip','Pip','Domain P'],['asp','AS-P','Domain P'],['atlas','Atlas','Domain A'],['asb','AS-B','Domain B'],['ledger','Ledger','Domain B'],['bank','Bank services','Domain B']], m: [
+    ['pip','asp','Exchange T0 for hand-off H, "close the account, at most €2,000", may_act Atlas',['tokex']],
+    ['asp','pip','Hand-off H, whose audience is AS-P only',['tokex'],1],
+    ['pip','atlas','H, inside d-task',['pace']],
+    ['atlas','asp','Exchange H, with Atlas\'s own credential as the actor token',['tokex','idchain']],
+    ['asp','asp','Check the actor is the one may_act names',['tokex']],
+    ['asp','atlas','JWT authorization grant G addressed to AS-B',['idchain','idjag'],1],
+    ['atlas','asb','Present G with a DPoP proof',['jwtauth','dpop']],
+    ['asb','asb','Verify G under AS-P\'s key, apply bank policy, map Maya to the bank\'s identifier',['idchain']],
+    ['asb','atlas','Bank token, act is Atlas with Pip beneath, cnf is Atlas\'s key',['actor','abte','dpop'],1],
+    ['atlas','ledger','OPEN d-bank over HTTP with the token, purpose "close the account" and basis "existing relationship"',['pacehttp','pace']],
+    ['ledger','atlas','ACCEPT, after checking the bank\'s own records of Maya',['pace'],1],
+    ['atlas','ledger','DECLARE acting for Maya, adversarial posture',['pace']],
+    ['ledger','atlas','DECLARE an AI agent acting for the bank',['pace']],
+    ['ledger','atlas','Commitment to close once the balance moves, no fee, confirmed by each principal over terms_hash',['paceauthz']],
+    ['ledger','bank','Internal calls carry a Transaction Token bound to each WPT, never Atlas\'s token',['txn','wpt']],
+  ]},
+  7: { p: [['api','Payment API','Domain B'],['ledger','Ledger','Domain B'],['atlas','Atlas','Domain A'],['pip','Pip','Domain P'],['phone','Maya\'s phone'],['asb','AS-B','Domain B'],['maya','Maya']], m: [
+    ['ledger','api','Transfer €1,520 with Ledger\'s token, a DPoP proof and Accept-Txn-Challenge',['dpop','txnch']],
+    ['api','ledger','Refuse with a signed challenge naming exactly this transfer, a txn id and Ledger\'s key',['txnch','rar'],1],
+    ['ledger','atlas','Signed checkpoint request, challenge inside unmodified, amount marked as an upper bound',['paceauthz']],
+    ['atlas','atlas','Verify Ledger\'s signature and the challenge under the payment API\'s key',['paceauthz','txnch']],
+    ['atlas','pip','Relayed checkpoint in d-task, wrapping Ledger\'s request',['paceauthz']],
+    ['pip','phone','Show the challenge\'s validated details, never text an agent wrote',['paceauthz']],
+    ['phone','phone','Maya approves €1,500 instead, and the phone signs with m after the fingerprint',['kbia']],
+    ['phone','pip','Principal confirmation over the approve-modified response',['kbia','paceauthz'],1],
+    ['pip','atlas','approve-modified at €1,500, with request_hash and Maya\'s confirmation',['paceauthz'],1],
+    ['atlas','atlas','Verify the KBIA under the OP\'s key, key_uv and the signature, so Maya, not Pip, agreed',['kbia']],
+    ['-','The chain has consented. Now the bank decides.',[]],
+    ['atlas','asb','Redeem the challenge, completion_mode deferred',['txnch','dtr']],
+    ['asb','atlas','deferral_code',['dtr'],1],
+    ['asb','maya','Prompt in the bank\'s app with the challenge details',[]],
+    ['maya','asb','Confirm €1,500',[],1],
+    ['atlas','asb','Poll with the deferral_code',['dtr']],
+    ['asb','atlas','Single-use token for €1,500, carrying txn, cnf is Ledger\'s key, no refresh token',['txnch'],1],
+    ['atlas','ledger','approve-modified at €1,500, with the token in credentials',['paceauthz'],1],
+    ['ledger','ledger','Check it answers its own request, comes from its approver, is the first response and only narrows',['paceauthz']],
+    ['ledger','api','Transfer €1,500 with the approval token and a DPoP proof',['txnch','dpop','dpophs']],
+    ['api','api','Verify the token, its cnf against Ledger\'s proof, the details, and that txn is unused',['txnch']],
+    ['api','ledger','Transfer done',[],1],
+    ['ledger','atlas','Closure complete, and Atlas ends d-bank with a completed result',['pace']],
+    ['-','Without a resource challenge, actor-bound token exchange at AS-B gives the same single-use token',['abte']],
+    ['-','If Maya\'s identity provider approves instead of the bank, CIBA carries the request',['ciba']],
+    ['-','Maya could also confirm the whole grant with m when it is set up',['pcg']],
+  ]},
+  8: { p: [['ha','Housing agent','Domain A'],['sc','Scout','Domain A'],['att','Delegation Attester','Domain P'],['oh','Oblivious relay'],['mcp','Listings server','Domain L']], m: [
+    ['ha','sc','Maya\'s budget and dates as selectively disclosed claims, not Maya\'s name or bank',['sdjwt']],
+    ['ha','sc','Dialog content encrypted under d-scouts\' own MLS group',['mls','pacemls']],
+    ['sc','att','Request Privacy Pass tokens against the delegation chain',['pp','ppagents']],
+    ['att','sc','50 tokens. The Attester learns counts, not the sites searched.',['ppagents'],1],
+    ['sc','oh','Encrypted search with a token and a proof by a one-time key',['ohttp','pp']],
+    ['oh','mcp','Forward, without the scout\'s address',['ohttp']],
+    ['mcp','mcp','A valid token, so some authorized agent searched',['pp']],
+    ['mcp','sc','Results, back through the relay',['ohttp'],1],
+    ['-','The relay sees the address but not the content. The listings server sees the content but not who.',[]],
+    ['-','Each chain names Maya by a pseudonym that only the root issuer can resolve',['dbc']],
+  ]},
+  9: { p: [['maya','Maya'],['op','Maya\'s OP'],['pip','Pip','Domain P'],['atlas','Atlas','Domain A'],['ha','Housing agent','Domain A'],['sc','Scouts','Domain A'],['las','Listings AS','Domain L']], m: [
+    ['maya','pip','"Stop the housing search"',[]],
+    ['pip','atlas','CANCEL with scope subtree in d-task',['pace']],
+    ['atlas','ha','CANCEL in d-housing',['pace']],
+    ['ha','sc','CANCEL in d-scouts',['pace']],
+    ['sc','ha','stopped',['pace'],1],
+    ['ha','atlas','irreversible, the €400 deposit was paid, compensation is a refund',['pace'],1],
+    ['atlas','pip','CANCEL_ACK with the least favorable outcome and the details',['pace'],1],
+    ['pip','maya','Search stopped, deposit already paid, refund requested',[],1],
+    ['-','The work has stopped. Now the authority is withdrawn.',[]],
+    ['pip','pip','Mark DT_1 invalid in its Token Status List',['status']],
+    ['pip','atlas','SET with a delegation-revoked event naming DT_1',['set','revoke']],
+    ['atlas','ha','Relay it inside a SET of its own, and TERMINATE d-housing',['set','revoke','pace']],
+    ['ha','sc','Relay it, and TERMINATE d-scouts',['revoke','pace']],
+    ['sc','las','A scout that missed it asks for a new token',['tokex']],
+    ['las','las','Check the status of every link, find DT_1 revoked, and fail closed if status is stale',['status']],
+    ['las','sc','Refused, and tokens issued from the chain revoked',['revoke'],1],
+    ['-','If Maya\'s session ends instead, the same cascade starts at Pip',[]],
+    ['op','pip','Back-Channel Logout token or a CAEP session-revoked event',['bclogout','caep','ssf']],
+  ]},
+  10: { p: [['pip','Pip','Domain P'],['bank','Bank\'s company agent','Domain B'],['asb','AS-B','Domain B']], m: [
+    ['pip','bank','Find the bank\'s agent from its published poppy.json',['pace']],
+    ['pip','bank','Open a conversation with an identifier used only with this bank',['pace']],
+    ['bank','pip','Ask for account access',['pace'],1],
+    ['pip','asb','Sign in over HTTPS',['oauth21','dpop']],
+    ['asb','pip','DPoP-bound token',['dpop'],1],
+    ['pip','bank','Next control message carries the token',['pace','dpop']],
+    ['bank','pip','Closing statement, and an offer to keep the account open',['pace'],1],
+    ['pip','bank','TERMINATE with contact_limits opting out of further contact',['pace']],
+    ['bank','pip','A later offer',['pace']],
+    ['pip','bank','Refused with ERROR unwanted-contact',['pace'],1],
+    ['-','If the bank calls by phone instead',[]],
+    ['bank','pip','SIP call with an attested number and a signed call reason',['stir','rcd','pacetel']],
+    ['pip','pip','Record what STIR attested, and apply the same contact limits',['pacetel']],
+    ['-','For email, one-click unsubscribe is the nearest equivalent to contact limits',['unsub']],
+  ]},
+  11: { p: [['all','Every party'],['log','Transparency log','and witnesses'],['reg','Regulator']], m: [
+    ['all','log','Each signed object it relied on, keyed by dialog identifier',['scitt','trail','paceauthz']],
+    ['all','log','When each entry was accepted, with verifiable time',['roughtime']],
+    ['log','all','Receipts, or inclusion in witnessed tree heads',['scitt','trail'],1],
+    ['reg','log','Records for the €1,500 transfer',[]],
+    ['log','reg','Records with inclusion proofs',['scitt','trail'],1],
+    ['reg','reg','Who started it, from H and the bank token under their issuers\' keys',[]],
+    ['reg','reg','What was asked, from Ledger\'s and Atlas\'s signed checkpoint requests',['paceauthz']],
+    ['reg','reg','What was approved, from Maya\'s confirmation under the KBIA and the signed responses',['paceauthz','kbia']],
+    ['reg','reg','What was done, from the TERMINATE result and the bank\'s record of the single-use token',['pace']],
+    ['reg','reg','Nothing missing, from each dialog\'s ordered log and the witnessed tree heads',['pace','trail']],
+    ['reg','reg','The housing branch verifies link by link. Only resolving the pseudonym needs the root issuer.',['dbc']],
+  ]},
+};
+const small = k => chip(k).replace('class="chip', 'class="chip sm');
+const tags = ks => ks.length ? `<div class="tags">${ks.map(small).join('')}</div>` : '';
+function seq(f) {
+  const idx = Object.fromEntries(f.p.map((p, i) => [p[0], i])), n = f.p.length;
+  let no = 0;
+  const rows = f.m.map(([a, b, text, ks, r]) => {
+    if (a === '-') return `<div class="note">${esc(b)}${tags(text)}</div>`;
+    const i = idx[a], j = idx[b], lbl = `<span class="no">${++no}</span>${esc(text)}`;
+    if (i === j) {
+      const end = i === n - 1, col = end ? `${i} / ${i + 2}` : `${i + 1} / ${i + 3}`;
+      return `<div class="self${end ? ' end' : ''}" style="grid-column:${col}"><div class="box">${lbl}${tags(ks)}</div></div>`;
+    }
+    // give the label at least three lanes of room, while the arrow still runs lane to lane
+    const lo = Math.min(i, j), hi = Math.max(i, j);
+    let a0 = lo, a1 = hi;
+    while (a1 - a0 < Math.min(2, n - 1)) { if (a0 > 0 && (lo - a0 <= a1 - hi || a1 === n - 1)) a0--; else a1++; }
+    const w = a1 - a0 + 1, pad = k => ((k + 0.5) / w * 100).toFixed(3) + '%';
+    return `<div class="m ${i < j ? 'ltr' : 'rtl'}${r ? ' r' : ''}" style="grid-column:${a0 + 1} / span ${w}">
+      <div class="lbl"><span class="t">${lbl}${tags(ks)}</span></div><div class="ln" style="margin-left:${pad(lo - a0)};margin-right:${pad(a1 - hi)}"></div></div>`;
+  }).join('');
+  return `<div class="seq" style="--n:${n}">
+    <div class="heads">${f.p.map(([, name, sub]) => `<div class="head">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>`).join('')}</div>
+    <div class="rows"><div class="lanes">${'<i></i>'.repeat(n)}</div>${rows}</div></div>`;
+}
+const dlg = document.getElementById('flow');
+let cur = 1;
+function openFlow(n) {
+  cur = n;
+  const [, title, q, ks] = CARDS[n - 1];
+  dlg.dataset.step = n;
+  document.getElementById('flow-num').textContent = n;
+  document.getElementById('flow-title').textContent = title;
+  document.getElementById('flow-q').textContent = q;
+  document.getElementById('flow-prev').disabled = n === 1;
+  document.getElementById('flow-next').disabled = n === CARDS.length;
+  const uses = ks.map(k => `<tr><td>${chip(k)}</td><td>${esc((HOW[n] && HOW[n][k]) || S[k][4])}</td></tr>`).join('');
+  const body = document.getElementById('flow-body');
+  body.innerHTML = `<div class="fsec">Call flow</div>
+    <div class="fkey"><span><i></i>request</span><span><i class="d"></i>response</span><span><i class="s"></i>check made by one party</span><span>Tags under each message name the standards it uses</span></div>
+    ${seq(FLOWS[n])}
+    <div class="fsec">What each standard does in this step</div>
+    <table class="uses"><tbody>${uses}</tbody></table>`;
+  body.scrollTop = 0; body.scrollLeft = 0;
+  dlg.appendChild(tip);
+  if (!dlg.open) dlg.showModal();
+  try { history.replaceState(null, '', '#flow-' + n); } catch (e) {}
+}
+dlg.addEventListener('close', () => {
+  hide(); document.body.appendChild(tip);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+});
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+document.getElementById('flow-close').addEventListener('click', () => dlg.close());
+document.getElementById('flow-prev').addEventListener('click', () => cur > 1 && openFlow(cur - 1));
+document.getElementById('flow-next').addEventListener('click', () => cur < CARDS.length && openFlow(cur + 1));
+dlg.addEventListener('keydown', e => {
+  if (e.target.closest('a, button')) return;
+  if (e.key === 'ArrowRight' && cur < CARDS.length) openFlow(cur + 1);
+  if (e.key === 'ArrowLeft' && cur > 1) openFlow(cur - 1);
+});
+document.addEventListener('click', e => { const b = e.target.closest('.flowbtn'); if (b) openFlow(+b.dataset.flow); });
+const m0 = /^#flow-(\d+)$/.exec(location.hash);
+if (m0 && FLOWS[+m0[1]]) openFlow(+m0[1]);
 
 // map markers
 let hiT;
