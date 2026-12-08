@@ -251,7 +251,9 @@ dialog.flow::backdrop { background: rgba(10,18,34,.45); backdrop-filter: blur(6p
 .seq .m.has-ex[aria-expanded="true"] .lbl .t, .seq .self.has-ex[aria-expanded="true"] .box { background: var(--cisco-bg); box-shadow: 0 0 0 2px var(--cisco); }
 .seq .exrow { grid-column: 1 / -1; position: relative; z-index: 2; margin: 2px 8px 14px; padding: 16px 18px; display: grid; gap: 16px; background: var(--panel); border: 1px solid var(--edge); border-top: 3px solid var(--cisco); border-radius: 14px; box-shadow: var(--shadow-hi); }
 .seq .exrow[hidden] { display: none; }
-.exh { font-size: 14px; font-weight: 600; }
+.exh { font-size: 14px; font-weight: 600; padding-right: 40px; }
+.exclose { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--edge); background: var(--panel); color: var(--text); font: 400 20px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+.exclose:hover, .exclose:focus-visible { border-color: var(--cisco); color: var(--cisco); outline: none; box-shadow: 0 0 0 2px var(--cisco-bg); }
 .exb { min-width: 0; }
 .ext { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
 pre.code { margin: 0; padding: 12px 0; overflow-x: auto; border-radius: 10px; background: var(--code-bg); border: 1px solid var(--edge); font: 12.5px/1.65 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
@@ -665,18 +667,25 @@ addEventListener('scroll', hide, { passive: true, capture: true });
 // from === to is a check a party makes, and ['-', text, standards] is a note across the flow.
 // An example id names an entry in EX, shown when the message is clicked.
 const FLOWS = {
-  1: { p: [['maya','Maya'],['phone','Maya\'s phone'],['pip','Pip','Domain P'],['op','Maya\'s OP','identity provider'],['asp','AS-P','Domain P']], m: [
+  1: { p: [['maya','Maya','in a browser'],['phone','Maya\'s phone'],['pip','Pip','Domain P'],['op','Maya\'s OP','identity provider'],['asp','AS-P','Domain P']], m: [
     ['maya','pip','Maya opens Pip',[]],
-    ['pip','op','Log Maya in, with a fresh nonce',['oidc'],0,'p1-auth'],
+    ['pip','maya','Redirect the browser to Maya\'s OP',['oidc']],
+    ['maya','op','Pip\'s login request, with a fresh nonce',['oidc'],0,'p1-auth'],
     ['op','maya','Authenticate Maya',['oidc']],
+    ['op','maya','Redirect back to Pip with a one-time code',['oidc'],1],
+    ['maya','pip','The browser delivers the code',['oidc']],
+    ['pip','op','Redeem the code over a back channel',['oidc']],
     ['op','pip','ID Token for Pip alone, with a pairwise subject',['oidc'],1,'p1-idt'],
     ['pip','pip','Check signature, issuer, audience, expiry and nonce, then start Pip\'s own session',['oidc','oidcp']],
     ['pip','asp','Push the request for "relocation, up to €5,000" with a signed client assertion and a code challenge',['par','jwtauth','pkce','rar'],0,'p1-par'],
     ['asp','pip','request_uri, a reference to the pushed request',['par'],1,'p1-parr'],
-    ['pip','asp','Browser carries only client_id and request_uri',['par'],0,'p1-front'],
-    ['asp','op','Authenticate Maya, who already has a session',['oidc']],
-    ['maya','asp','Consent to the relocation grant',['rar']],
-    ['asp','pip','Authorization code',['oauth21'],1,'p1-code'],
+    ['pip','maya','Redirect the browser to AS-P',['par']],
+    ['maya','asp','The browser carries only client_id and request_uri',['par'],0,'p1-front'],
+    ['-','AS-P signs Maya in through the OP, by redirects in the browser. Maya already has a session there, so there is no new login.',['oidc']],
+    ['asp','maya','Ask Maya to consent to the relocation grant',['rar']],
+    ['maya','asp','Maya consents',['rar']],
+    ['asp','maya','Redirect back to Pip with the authorization code',['oauth21'],1,'p1-code'],
+    ['maya','pip','The browser delivers the code',['oauth21']],
     ['pip','asp','Code, code verifier, fresh client assertion, and a DPoP proof whose header carries Pip\'s public key k',['pkce','jwtauth','dpop'],0,'p1-tok'],
     ['asp','asp','Hash the key from the proof into a thumbprint, and bind the token to it',['dpop']],
     ['asp','pip','Access token T0 bound to k, and a refresh token',['oauth21','dpop'],1,'p1-t0'],
@@ -686,16 +695,19 @@ const FLOWS = {
     ['op','phone','KBIA binding Maya to m, with key_uv',['kbia'],1,'p1-kbia'],
     ['-','Pip never forwards the ID Token or T0. Other agents only ever get new credentials that name them.',['oidcp']],
   ]},
-  2: { p: [['pip','Pip','Domain P'],['mcp','Listings MCP server','Domain L'],['las','Listings AS','Domain L'],['up','Upstream API']], m: [
+  2: { p: [['maya','Maya','in a browser'],['pip','Pip','Domain P'],['mcp','Listings MCP server','Domain L'],['las','Listings AS','Domain L'],['up','Upstream API']], m: [
     ['pip','mcp','Tool call with no token',['mcp']],
     ['mcp','pip','401, with WWW-Authenticate pointing to its metadata',['mcp','prm'],1,'p2-401'],
     ['pip','mcp','Fetch Protected Resource Metadata',['prm']],
     ['mcp','pip','resource is this URL, and its authorization server is Listings AS',['prm'],1,'p2-prm'],
     ['pip','las','Fetch AS metadata and check the issuer matches',['asmeta'],0,'p2-asm'],
-    ['pip','las','Authorization request, client_id is Pip\'s metadata URL, resource is the MCP server, narrow scope',['cimd','resind','oauth21'],0,'p2-auth'],
+    ['pip','maya','Redirect the browser to the Listings AS',['oauth21']],
+    ['maya','las','Authorization request, client_id is Pip\'s metadata URL, resource is the MCP server, narrow scope',['cimd','resind','oauth21'],0,'p2-auth'],
     ['las','pip','Fetch Pip\'s Client ID Metadata Document',['cimd']],
     ['pip','las','Redirect URIs and jwks_uri',['cimd'],1,'p2-cimd'],
-    ['las','pip','Authorization code, after Maya approves as in step 1',['oauth21'],1,'p2-code'],
+    ['las','maya','Ask Maya to sign in and approve, as in step 1',['oauth21']],
+    ['las','maya','Redirect back to Pip with the authorization code',['oauth21'],1,'p2-code'],
+    ['maya','pip','The browser delivers the code',['oauth21']],
     ['pip','las','Token request with the code, code verifier, a client assertion, and a DPoP proof whose header carries Pip\'s public key',['pkce','jwtauth','dpop'],0,'p2-tok'],
     ['las','las','Take the key from the proof, hash it into a thumbprint, and put that in the token\'s cnf',['dpop']],
     ['las','pip','Token whose aud is this server alone and whose cnf is the thumbprint of Pip\'s DPoP key',['resind','dpop'],1,'p2-tokr'],
@@ -730,6 +742,7 @@ const FLOWS = {
     ['-','One dialog carries the task, instead of a hub joining two-party dialogs',['topo']],
   ]},
   5: { p: [['asp','AS-P','Domain P'],['pip','Pip','Domain P'],['atlas','Atlas','Domain A'],['ha','Housing agent','Domain A'],['sc','8 scouts','Domain A'],['las','Listings AS','Domain L']], m: [
+    ['pip','asp','Ask for a root delegation token for the relocation grant, presenting T0',['dbc']],
     ['asp','pip','Root DT_0 for "relocation, at most €5,000", naming Maya by a per-chain pseudonym, del_bind delegator',['dbc','asor'],1,'p5-dt0'],
     ['pip','atlas','DT_1 signed by Pip, "housing, at most €1,000", for Atlas\'s key, with DT_0\'s hash',['dbc','asor'],0,'p5-dt1'],
     ['atlas','ha','OPEN d-housing with DT_0, DT_1 and DT_2, where DT_2 is "deposit, at most €400" and ctx is d-task',['dbc','pace'],0,'p5-dt2'],
@@ -780,7 +793,8 @@ const FLOWS = {
     ['ledger','api','Transfer €1,500 with the approval token and a DPoP proof',['txnch','dpop','dpophs'],0,'p7-x2'],
     ['api','api','Verify the token, its cnf against Ledger\'s proof, the details, and that txn is unused',['txnch']],
     ['api','ledger','Transfer done',[],1],
-    ['ledger','atlas','Closure complete, and Atlas ends d-bank with a completed result',['pace'],0,'p7-term'],
+    ['ledger','atlas','Closure complete',['pace']],
+    ['atlas','ledger','TERMINATE d-bank with a completed result',['pace'],0,'p7-term'],
     ['-','Without a resource challenge, actor-bound token exchange at AS-B gives the same single-use token',['abte']],
     ['-','If Maya\'s identity provider approves instead of the bank, CIBA carries the request',['ciba']],
     ['-','Maya could also confirm the whole grant with m when it is set up',['pcg']],
@@ -851,7 +865,7 @@ const FLOWS = {
 // Examples of what each message carries. Each entry is a list of [title, text] blocks.
 // In the text, a line containing " ⟸ " is highlighted, and what follows the marker is its explanation.
 const EX = {
-'p1-auth': [['Request from Pip to Maya\'s OP, through the browser', `GET /authorize?response_type=code
+'p1-auth': [['Pip\'s login request, as the browser sends it to Maya\'s OP', `GET /authorize?response_type=code
   &client_id=https://pip.example/client  ⟸ Pip is the relying party, so the ID Token will be addressed to Pip
   &redirect_uri=https://pip.example/cb
   &scope=openid%20email
@@ -898,7 +912,7 @@ Content-Type: application/json
 'p1-front': [['Front-channel request', `GET /authorize?client_id=https://pip.example/client
   &request_uri=urn:ietf:params:oauth:request_uri:6esc_11ACC5bwc014ltc14eY22c  ⟸ The browser sees this reference, never the grant or its limits
 Host: as-p.example`]],
-'p1-code': [['Redirect back to Pip', `HTTP/1.1 302 Found
+'p1-code': [['AS-P\'s redirect, which sends the browser back to Pip', `HTTP/1.1 302 Found
 Location: https://pip.example/cb
   ?code=SplxlOBeZQQYbYS6WxSbIA  ⟸ One-time code, useless without the PKCE verifier
   &state=Zm9vYmFy  ⟸ The state Pip sent, so Pip knows this answers its own request`]],
@@ -991,7 +1005,7 @@ WWW-Authenticate: DPoP algs="ES256",
   "dpop_signing_alg_values_supported": ["ES256"],
   "code_challenge_methods_supported": ["S256"]
 }`]],
-'p2-auth': [['Authorization request, through the browser', `GET /authorize?response_type=code
+'p2-auth': [['Authorization request, as the browser sends it to the Listings AS', `GET /authorize?response_type=code
   &client_id=https://pip.example/client  ⟸ A URL. The AS fetches it to learn who Pip is.
   &redirect_uri=https://pip.example/cb
   &resource=https://listings.example/mcp  ⟸ Resource indicator. The token will be valid at this tool only.
@@ -1013,7 +1027,7 @@ Content-Type: application/json
   "token_endpoint_auth_method": "private_key_jwt",
   "jwks_uri": "https://pip.example/jwks.json"  ⟸ Keys for Pip's client assertion. The DPoP key is not listed here. It arrives in the proof.
 }`]],
-'p2-code': [['Redirect back to Pip', `HTTP/1.1 302 Found
+'p2-code': [['The Listings AS\'s redirect, which sends the browser back to Pip', `HTTP/1.1 302 Found
 Location: https://pip.example/cb?code=Hk9sq2Ld0aPz&state=b7Qd  ⟸ Sent to the redirect URI from Pip's metadata document`]],
 'p2-tok': [['Token request', `POST /token HTTP/1.1
 Host: as.listings.example
@@ -1058,7 +1072,7 @@ grant_type=authorization_code
   "scope": "listings.search",
   "exp": 1796701000,
   "cnf": {
-    "jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"  ⟸ Thumbprint of the jwk in the proof of message 10. Only the holder of that key can use the token.
+    "jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"  ⟸ Thumbprint of the jwk in the token request's DPoP proof. Only the holder of that key can use the token.
   }
 }`]],
 'p2-call': [['Tool call', `POST /mcp HTTP/1.1
@@ -1683,7 +1697,7 @@ function exPanel(id, num, text) {
     const list = notes.map((t, k) => `<li><b class="mk">${k + 1}</b><span>${esc(t)}</span></li>`).join('');
     return `<div class="exb"><div class="ext">${esc(title)}</div><pre class="code">${lines}</pre>${list ? `<ol class="exn">${list}</ol>` : ''}</div>`;
   }).join('');
-  return `<div class="exrow" hidden data-panel="${id}"><div class="exh"><span class="no">${num}</span>${esc(text)}</div>${blocks}</div>`;
+  return `<div class="exrow" hidden data-panel="${id}"><button type="button" class="exclose" aria-label="Close example">×</button><div class="exh"><span class="no">${num}</span>${esc(text)}</div>${blocks}</div>`;
 }
 const small = k => chip(k).replace('class="chip', 'class="chip sm');
 const tags = ks => ks.length ? `<div class="tags">${ks.map(small).join('')}</div>` : '';
@@ -1756,6 +1770,8 @@ function toggleEx(el) {
   panel.hidden = !open;
 }
 dlg.addEventListener('click', e => {
+  const x = e.target.closest('.exclose');
+  if (x) { const el = x.parentElement.previousElementSibling; toggleEx(el); el.focus(); return; }
   const el = e.target.closest('[data-ex]');
   if (el && !e.target.closest('a')) toggleEx(el);
 });
