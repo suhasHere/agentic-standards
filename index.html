@@ -882,11 +882,11 @@ client_id=https://pip.example/client
 &code_challenge_method=S256
 &authorization_details=[…]  ⟸ The grant itself, decoded below`],
  ['authorization_details, decoded', `[{
-  "type": "relocation",
-  "actions": ["plan", "book", "pay", "close_account"],
-  "locations": ["https://atlas.example", "https://as-b.bank.example"],
-  "limit": {"currency": "EUR", "amount": "5000.00"},  ⟸ The ceiling every later delegation must stay under
-  "valid_until": "2026-12-31T00:00:00Z"
+  "type": "relocation",  ⟸ Not standard. A type defined for this example. RFC 9396 has no registry of types. Each AS or API defines its own.
+  "actions": ["plan", "book", "pay", "close_account"],  ⟸ Standard field name from RFC 9396. The values are defined by the relocation type.
+  "locations": ["https://atlas.example", "https://as-b.bank.example"],  ⟸ Standard field from RFC 9396. It lists the servers where the grant may be used.
+  "limit": {"currency": "EUR", "amount": "5000.00"},  ⟸ Not standard. Defined by the relocation type. The ceiling every later delegation must stay under.
+  "valid_until": "2026-12-31T00:00:00Z"  ⟸ Not standard. RFC 9396 has no expiry field. Tokens expire through their own exp.
 }]`]],
 'p1-parr': [['Response from AS-P', `HTTP/1.1 201 Created
 Content-Type: application/json
@@ -1276,10 +1276,10 @@ grant_type=urn:ietf:params:oauth:grant-type:token-exchange
   "client_id": "https://pip.example/client",
   "may_act": {"sub": "https://atlas.example/client"},  ⟸ Only Atlas may exchange it
   "authorization_details": [{
-    "type": "account_closure",
-    "account": "DE89370400440532013000",
+    "type": "account_closure",  ⟸ Not standard. Another type defined for this example. AS-P and the bank must agree on what it means.
+    "account": "DE89370400440532013000",  ⟸ Not standard. Defined by the account_closure type, like transfer_to and limit
     "transfer_to": "PT50000201231234567890154",
-    "limit": {"currency": "EUR", "amount": "2000.00"}  ⟸ Narrowed from the €5,000 relocation grant
+    "limit": {"currency": "EUR", "amount": "2000.00"}  ⟸ Narrowed from the €5,000 relocation grant. The type has to define how two limits are compared.
   }],
   "exp": 1796703600
 }`]],
@@ -1727,7 +1727,7 @@ function openFlow(n) {
   const body = document.getElementById('flow-body');
   body.innerHTML = `<div class="fsec">Call flow</div>
     <div class="fkey"><span><i></i>request</span><span><i class="d"></i>response</span><span><i class="s"></i>check made by one party</span><span>Tags under each message name the standards it uses</span><span><b class="exbadge">{ }</b>click the message to see what is sent</span></div>
-    <p class="exnote">Example values are illustrative. Field names follow the cited specifications and drafts, which may still change.</p>
+    <p class="exnote">Example values are illustrative. Field names follow the cited specifications and drafts, which may still change. In <code>authorization_details</code>, only <code>type</code>, <code>actions</code> and <code>locations</code> come from RFC 9396. The types <code>relocation</code> and <code>account_closure</code>, and their fields such as <code>limit</code>, are defined for this example and are not standards.</p>
     ${seq(FLOWS[n])}
     <div class="fsec">What each standard does in this step</div>
     <table class="uses"><tbody>${uses}</tbody></table>`;
