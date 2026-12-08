@@ -34,6 +34,8 @@
   --dom: rgba(255,255,255,.55);
   --panel: #f7f9fc;
   --arrow: #3a5fb0;
+  --code-bg: #eef2f8;
+  --hl-bg: rgba(4,159,217,.13);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -59,6 +61,8 @@
     --dom: rgba(255,255,255,.05);
     --panel: #131b2c;
     --arrow: #8fb0ff;
+    --code-bg: #0d1424;
+    --hl-bg: rgba(4,159,217,.2);
   }
 }
 :root[data-theme="dark"] {
@@ -70,7 +74,7 @@
   --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
   --shadow-hi: 0 2px 4px rgba(0,0,0,.35), 0 16px 40px rgba(0,0,0,.5);
   --line: #5d7096; --dom: rgba(255,255,255,.05);
-  --panel: #131b2c; --arrow: #8fb0ff;
+  --panel: #131b2c; --arrow: #8fb0ff; --code-bg: #0d1424; --hl-bg: rgba(4,159,217,.2);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -238,6 +242,25 @@ dialog.flow::backdrop { background: rgba(10,18,34,.45); backdrop-filter: blur(6p
 .uses td { padding: 10px 12px; border-top: 1px solid var(--edge); vertical-align: top; }
 .uses td:first-child { width: 1%; white-space: nowrap; }
 .uses td.n { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.exbadge { display: inline-block; margin-left: 6px; padding: 0 5px; font: 600 10.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--cisco-text); border: 1px solid rgba(4,159,217,.45); border-radius: 5px; vertical-align: 1px; }
+.fkey .exbadge { margin: 0 2px 0 0; }
+.exnote { margin: 2px 0 6px; font-size: 12px; color: var(--muted); }
+.seq .has-ex { cursor: pointer; outline: none; }
+.seq .m.has-ex:hover .lbl .t, .seq .m.has-ex:focus-visible .lbl .t,
+.seq .self.has-ex:hover .box, .seq .self.has-ex:focus-visible .box { box-shadow: 0 0 0 2px var(--cisco); }
+.seq .m.has-ex[aria-expanded="true"] .lbl .t, .seq .self.has-ex[aria-expanded="true"] .box { background: var(--cisco-bg); box-shadow: 0 0 0 2px var(--cisco); }
+.seq .exrow { grid-column: 1 / -1; position: relative; z-index: 2; margin: 2px 8px 14px; padding: 16px 18px; display: grid; gap: 16px; background: var(--panel); border: 1px solid var(--edge); border-top: 3px solid var(--cisco); border-radius: 14px; box-shadow: var(--shadow-hi); }
+.seq .exrow[hidden] { display: none; }
+.exh { font-size: 14px; font-weight: 600; }
+.exb { min-width: 0; }
+.ext { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+pre.code { margin: 0; padding: 12px 0; overflow-x: auto; border-radius: 10px; background: var(--code-bg); border: 1px solid var(--edge); font: 12.5px/1.65 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text); }
+pre.code .cl { display: block; width: max-content; min-width: 100%; padding: 0 14px; white-space: pre; }
+pre.code .hl { background: var(--hl-bg); box-shadow: inset 3px 0 0 var(--cisco); font-weight: 600; }
+.mk { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 10px; padding: 0 4px; border-radius: 999px; background: var(--cisco); color: #fff; font: 700 10.5px/1 Inter, system-ui, sans-serif; vertical-align: 1px; }
+.exn { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.exn li { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
+.exn .mk { margin: 1px 0 0; }
 @media (max-width: 760px) {
   .fhd { padding: 16px; } .fbody { padding: 0 16px 16px; }
   .uses td:first-child { white-space: normal; }
@@ -638,177 +661,182 @@ document.addEventListener('focusin', e => { const c = e.target.closest('.chip[da
 document.addEventListener('focusout', hide);
 addEventListener('scroll', hide, { passive: true, capture: true });
 
-// call flows: participants, then messages [from, to, what is exchanged, standards, isResponse].
+// call flows: participants, then messages [from, to, what is exchanged, standards, isResponse, example].
 // from === to is a check a party makes, and ['-', text, standards] is a note across the flow.
+// An example id names an entry in EX, shown when the message is clicked.
 const FLOWS = {
   1: { p: [['maya','Maya'],['phone','Maya\'s phone'],['pip','Pip','Domain P'],['op','Maya\'s OP','identity provider'],['asp','AS-P','Domain P']], m: [
     ['maya','pip','Maya opens Pip',[]],
-    ['pip','op','Log Maya in, with a fresh nonce',['oidc']],
+    ['pip','op','Log Maya in, with a fresh nonce',['oidc'],0,'p1-auth'],
     ['op','maya','Authenticate Maya',['oidc']],
-    ['op','pip','ID Token for Pip alone, with a pairwise subject',['oidc'],1],
+    ['op','pip','ID Token for Pip alone, with a pairwise subject',['oidc'],1,'p1-idt'],
     ['pip','pip','Check signature, issuer, audience, expiry and nonce, then start Pip\'s own session',['oidc','oidcp']],
-    ['pip','asp','Push the request for "relocation, up to €5,000" with a signed client assertion and a code challenge',['par','jwtauth','pkce','rar']],
-    ['asp','pip','request_uri, a reference to the pushed request',['par'],1],
-    ['pip','asp','Browser carries only client_id and request_uri',['par']],
+    ['pip','asp','Push the request for "relocation, up to €5,000" with a signed client assertion and a code challenge',['par','jwtauth','pkce','rar'],0,'p1-par'],
+    ['asp','pip','request_uri, a reference to the pushed request',['par'],1,'p1-parr'],
+    ['pip','asp','Browser carries only client_id and request_uri',['par'],0,'p1-front'],
     ['asp','op','Authenticate Maya, who already has a session',['oidc']],
     ['maya','asp','Consent to the relocation grant',['rar']],
-    ['asp','pip','Authorization code',['oauth21'],1],
-    ['pip','asp','Code, code verifier, fresh client assertion and a DPoP proof made with Pip\'s own key k',['pkce','jwtauth','dpop']],
-    ['asp','pip','Access token T0 bound to k, and a refresh token',['oauth21','dpop'],1],
+    ['asp','pip','Authorization code',['oauth21'],1,'p1-code'],
+    ['pip','asp','Code, code verifier, fresh client assertion, and a DPoP proof whose header carries Pip\'s public key k',['pkce','jwtauth','dpop'],0,'p1-tok'],
+    ['asp','asp','Hash the key from the proof into a thumbprint, and bind the token to it',['dpop']],
+    ['asp','pip','Access token T0 bound to k, and a refresh token',['oauth21','dpop'],1,'p1-t0'],
     ['-','Separately, once, on Maya\'s phone',[]],
     ['phone','phone','Create key m in secure hardware, usable only after Maya\'s fingerprint',['kbia']],
-    ['phone','op','Exchange its own ID Token, with a DPoP proof made with m',['tokex','dpop']],
-    ['op','phone','KBIA binding Maya to m, with key_uv',['kbia'],1],
+    ['phone','op','Exchange its own ID Token, with a DPoP proof made with m',['tokex','dpop'],0,'p1-kreq'],
+    ['op','phone','KBIA binding Maya to m, with key_uv',['kbia'],1,'p1-kbia'],
     ['-','Pip never forwards the ID Token or T0. Other agents only ever get new credentials that name them.',['oidcp']],
   ]},
   2: { p: [['pip','Pip','Domain P'],['mcp','Listings MCP server','Domain L'],['las','Listings AS','Domain L'],['up','Upstream API']], m: [
     ['pip','mcp','Tool call with no token',['mcp']],
-    ['mcp','pip','401, with WWW-Authenticate pointing to its metadata',['mcp','prm'],1],
+    ['mcp','pip','401, with WWW-Authenticate pointing to its metadata',['mcp','prm'],1,'p2-401'],
     ['pip','mcp','Fetch Protected Resource Metadata',['prm']],
-    ['mcp','pip','resource is this URL, and its authorization server is Listings AS',['prm'],1],
-    ['pip','las','Fetch AS metadata and check the issuer matches',['asmeta']],
-    ['pip','las','Authorization request, client_id is Pip\'s metadata URL, resource is the MCP server, narrow scope',['cimd','resind','oauth21']],
+    ['mcp','pip','resource is this URL, and its authorization server is Listings AS',['prm'],1,'p2-prm'],
+    ['pip','las','Fetch AS metadata and check the issuer matches',['asmeta'],0,'p2-asm'],
+    ['pip','las','Authorization request, client_id is Pip\'s metadata URL, resource is the MCP server, narrow scope',['cimd','resind','oauth21'],0,'p2-auth'],
     ['las','pip','Fetch Pip\'s Client ID Metadata Document',['cimd']],
-    ['pip','las','Redirect URIs and jwks_uri',['cimd'],1],
-    ['las','pip','Token whose aud is this server alone and whose cnf is Pip\'s DPoP key',['resind','dpop'],1],
-    ['pip','mcp','Tool call with the token and a fresh DPoP proof',['mcp','dpop']],
+    ['pip','las','Redirect URIs and jwks_uri',['cimd'],1,'p2-cimd'],
+    ['las','pip','Authorization code, after Maya approves as in step 1',['oauth21'],1,'p2-code'],
+    ['pip','las','Token request with the code, code verifier, a client assertion, and a DPoP proof whose header carries Pip\'s public key',['pkce','jwtauth','dpop'],0,'p2-tok'],
+    ['las','las','Take the key from the proof, hash it into a thumbprint, and put that in the token\'s cnf',['dpop']],
+    ['las','pip','Token whose aud is this server alone and whose cnf is the thumbprint of Pip\'s DPoP key',['resind','dpop'],1,'p2-tokr'],
+    ['pip','mcp','Tool call with the token and a fresh DPoP proof',['mcp','dpop'],0,'p2-call'],
     ['mcp','mcp','Check signature, aud, exp, scope, and that the proof was made with the cnf key',['dpop']],
-    ['mcp','up','Call upstream with its own exchanged token, never Pip\'s',['tokex']],
+    ['mcp','up','Call upstream with its own exchanged token, never Pip\'s',['tokex'],0,'p2-up'],
     ['mcp','pip','Listings, treated as data and never as authorization',['mcp'],1],
   ]},
   3: { p: [['plat','Atlas\'s platform','Domain A'],['atlas','Atlas','Domain A'],['rcv','Any receiver']], m: [
     ['atlas','atlas','Generate a key that never leaves this instance',['wcreds']],
     ['plat','atlas','Attest the workload from node and container attributes',['spiffe']],
-    ['plat','atlas','Workload Identity Token naming wimse://atlas… and confirming the key',['wcreds'],1],
+    ['plat','atlas','Workload Identity Token naming the agent and confirming the key',['wcreds'],1,'p3-wit'],
     ['atlas','rcv','Agent description, disclosing only the claims this peer needs',['sdcard']],
-    ['atlas','rcv','Request with the WIT and a WPT bound to the target (aud), the WIT (wth) and other tokens (tth)',['wcreds','wpt']],
+    ['atlas','rcv','Request with the WIT and a WPT bound to the target (aud), the WIT (wth) and the token on the request (ath)',['wcreds','wpt'],0,'p3-wpt'],
     ['-','Where the body matters, as for a transfer',[]],
-    ['atlas','rcv','HTTP Message Signature over method, path and body',['whttpsig','httpsig','dpophs']],
+    ['atlas','rcv','HTTP Message Signature over method, path and body',['whttpsig','httpsig','dpophs'],0,'p3-sig'],
     ['rcv','rcv','Verify the WIT under Domain A\'s trust bundle, then the proof under the key the WIT confirms',['wcreds','wpt']],
     ['rcv','rcv','The WIT says which software is calling. Delegation says on whose behalf.',['aims']],
     ['rcv','atlas','Response',[],1],
   ]},
   4: { p: [['pip','Pip','Domain P'],['relays','MOQT relays','relay operators'],['atlas','Atlas','Domain A']], m: [
     ['pip','atlas','Read Atlas\'s Agent Card or SD-Card, which are claims and not proof',['a2a','sdcard']],
-    ['pip','relays','OPEN d-task with nonce N_a, the delegations for Atlas, and a WPT whose mth hashes this OPEN',['pace','wptmsg']],
+    ['pip','relays','OPEN d-task with nonce N_a, the delegations for Atlas, and a WPT whose mth hashes this OPEN',['pace','wptmsg'],0,'p4-open'],
     ['relays','relays','Authorize only the tracks they carry. They can read the credentials but not reuse them.',['moqt','c4m']],
     ['relays','atlas','Forward the OPEN as MOQT objects',['moqt','wptmoqt']],
     ['atlas','atlas','Verify the delegations and the proof, and check mth against the OPEN received',['pace','wptmsg']],
-    ['atlas','pip','ACCEPT through the relays, proof echoes N_a and adds N_b',['pace'],1],
-    ['pip','atlas','UPDATE through the relays, proof echoes N_b',['pace']],
+    ['atlas','pip','ACCEPT through the relays, proof echoes N_a and adds N_b',['pace'],1,'p4-acc'],
+    ['pip','atlas','UPDATE through the relays, proof echoes N_b',['pace'],0,'p4-upd'],
     ['-','Both ends have now signed the other\'s fresh nonce, so both are authenticated end to end',[]],
-    ['pip','atlas','HTTP calls made for the dialog carry Dialog-Context, covered by the proof',['dbind','pacehttp']],
+    ['pip','atlas','Application calls made for the dialog carry the dialog context, covered by the proof',['dbind','pacehttp'],0,'p4-ctx'],
     ['-','An agent with only a DPoP-bound token makes the same message-bound proof with its DPoP key',['dpopmsg']],
     ['-','One dialog carries the task, instead of a hub joining two-party dialogs',['topo']],
   ]},
   5: { p: [['asp','AS-P','Domain P'],['pip','Pip','Domain P'],['atlas','Atlas','Domain A'],['ha','Housing agent','Domain A'],['sc','8 scouts','Domain A'],['las','Listings AS','Domain L']], m: [
-    ['asp','pip','Root DT_0 for "relocation, at most €5,000", naming Maya by a per-chain pseudonym, del_bind delegator',['dbc','asor'],1],
-    ['pip','atlas','DT_1 signed by Pip, "housing, at most €1,000", for Atlas\'s key, with DT_0\'s hash',['dbc','asor']],
-    ['atlas','ha','OPEN d-housing with DT_0, DT_1 and DT_2, where DT_2 is "deposit, at most €400" and ctx is d-task',['dbc','pace']],
+    ['asp','pip','Root DT_0 for "relocation, at most €5,000", naming Maya by a per-chain pseudonym, del_bind delegator',['dbc','asor'],1,'p5-dt0'],
+    ['pip','atlas','DT_1 signed by Pip, "housing, at most €1,000", for Atlas\'s key, with DT_0\'s hash',['dbc','asor'],0,'p5-dt1'],
+    ['atlas','ha','OPEN d-housing with DT_0, DT_1 and DT_2, where DT_2 is "deposit, at most €400" and ctx is d-task',['dbc','pace'],0,'p5-dt2'],
     ['ha','ha','Check each link\'s signer, that it only narrows, parent hash, no repeated agent, and the dialog',['dbc','rarn','withheld']],
     ['ha','sc','OPEN d-scouts, each scout gets a narrower search-only link',['dbc']],
-    ['sc','las','Token exchange with the chain as subject_token',['tokex','actor']],
-    ['las','las','Verify the chain and the status of every link',['dbc','status']],
-    ['las','sc','Short-lived token bound to the scout\'s key',['tokex','dpop'],1],
+    ['sc','las','Token exchange with the chain as subject_token, and a DPoP proof made with the key the scout\'s link names',['tokex','actor','dpop'],0,'p5-tx'],
+    ['las','las','Verify the chain and the status of every link, and that the proof key matches the last link\'s cnf',['dbc','status']],
+    ['las','sc','Short-lived token bound to the scout\'s key',['tokex','dpop'],1,'p5-tok'],
     ['-','The same chain could also be carried as Delegate SD-JWTs',['dsdjwt']],
   ]},
   6: { p: [['pip','Pip','Domain P'],['asp','AS-P','Domain P'],['atlas','Atlas','Domain A'],['asb','AS-B','Domain B'],['ledger','Ledger','Domain B'],['bank','Bank services','Domain B']], m: [
     ['pip','asp','Exchange T0 for hand-off H, "close the account, at most €2,000", may_act Atlas',['tokex']],
-    ['asp','pip','Hand-off H, whose audience is AS-P only',['tokex'],1],
+    ['asp','pip','Hand-off H, whose audience is AS-P only',['tokex'],1,'p6-h'],
     ['pip','atlas','H, inside d-task',['pace']],
-    ['atlas','asp','Exchange H, with Atlas\'s own credential as the actor token',['tokex','idchain']],
+    ['atlas','asp','Exchange H, with Atlas\'s own credential as the actor token',['tokex','idchain'],0,'p6-greq'],
     ['asp','asp','Check the actor is the one may_act names',['tokex']],
-    ['asp','atlas','JWT authorization grant G addressed to AS-B',['idchain','idjag'],1],
-    ['atlas','asb','Present G with a DPoP proof',['jwtauth','dpop']],
+    ['asp','atlas','JWT authorization grant G addressed to AS-B',['idchain','idjag'],1,'p6-g'],
+    ['atlas','asb','Present G with a DPoP proof made with Atlas\'s key',['jwtauth','dpop'],0,'p6-gp'],
     ['asb','asb','Verify G under AS-P\'s key, apply bank policy, map Maya to the bank\'s identifier',['idchain']],
-    ['asb','atlas','Bank token, act is Atlas with Pip beneath, cnf is Atlas\'s key',['actor','abte','dpop'],1],
-    ['atlas','ledger','OPEN d-bank over HTTP with the token, purpose "close the account" and basis "existing relationship"',['pacehttp','pace']],
+    ['asb','atlas','Bank token, act is Atlas with Pip beneath, cnf is Atlas\'s key',['actor','abte','dpop'],1,'p6-bt'],
+    ['atlas','ledger','OPEN d-bank over HTTP with the token, purpose "close the account" and basis "existing relationship"',['pacehttp','pace'],0,'p6-open'],
     ['ledger','atlas','ACCEPT, after checking the bank\'s own records of Maya',['pace'],1],
-    ['atlas','ledger','DECLARE acting for Maya, adversarial posture',['pace']],
-    ['ledger','atlas','DECLARE an AI agent acting for the bank',['pace']],
-    ['ledger','atlas','Commitment to close once the balance moves, no fee, confirmed by each principal over terms_hash',['paceauthz']],
-    ['ledger','bank','Internal calls carry a Transaction Token bound to each WPT, never Atlas\'s token',['txn','wpt']],
+    ['atlas','ledger','DECLARE acting for Maya, adversarial posture',['pace'],0,'p6-decl'],
+    ['ledger','atlas','DECLARE an AI agent acting for the bank',['pace'],0,'p6-ldecl'],
+    ['ledger','atlas','Commitment to close once the balance moves, no fee, confirmed by each principal over terms_hash',['paceauthz'],0,'p6-commit'],
+    ['ledger','bank','Internal calls carry a Transaction Token bound to each WPT, never Atlas\'s token',['txn','wpt'],0,'p6-txn'],
   ]},
   7: { p: [['api','Payment API','Domain B'],['ledger','Ledger','Domain B'],['atlas','Atlas','Domain A'],['pip','Pip','Domain P'],['phone','Maya\'s phone'],['asb','AS-B','Domain B'],['maya','Maya']], m: [
-    ['ledger','api','Transfer €1,520 with Ledger\'s token, a DPoP proof and Accept-Txn-Challenge',['dpop','txnch']],
-    ['api','ledger','Refuse with a signed challenge naming exactly this transfer, a txn id and Ledger\'s key',['txnch','rar'],1],
-    ['ledger','atlas','Signed checkpoint request, challenge inside unmodified, amount marked as an upper bound',['paceauthz']],
+    ['ledger','api','Transfer €1,520 with Ledger\'s token, a DPoP proof and Accept-Txn-Challenge',['dpop','txnch'],0,'p7-req'],
+    ['api','ledger','Refuse with a signed challenge naming exactly this transfer, a txn id and Ledger\'s key',['txnch','rar'],1,'p7-ch'],
+    ['ledger','atlas','Signed checkpoint request, challenge inside unmodified, amount marked as an upper bound',['paceauthz'],0,'p7-cp'],
     ['atlas','atlas','Verify Ledger\'s signature and the challenge under the payment API\'s key',['paceauthz','txnch']],
-    ['atlas','pip','Relayed checkpoint in d-task, wrapping Ledger\'s request',['paceauthz']],
+    ['atlas','pip','Relayed checkpoint in d-task, wrapping Ledger\'s request',['paceauthz'],0,'p7-relay'],
     ['pip','phone','Show the challenge\'s validated details, never text an agent wrote',['paceauthz']],
     ['phone','phone','Maya approves €1,500 instead, and the phone signs with m after the fingerprint',['kbia']],
-    ['phone','pip','Principal confirmation over the approve-modified response',['kbia','paceauthz'],1],
-    ['pip','atlas','approve-modified at €1,500, with request_hash and Maya\'s confirmation',['paceauthz'],1],
+    ['phone','pip','Principal confirmation over the modified request',['kbia','paceauthz'],1,'p7-conf'],
+    ['pip','atlas','approve-modified at €1,500, with request_hash and Maya\'s confirmation',['paceauthz'],1,'p7-presp'],
     ['atlas','atlas','Verify the KBIA under the OP\'s key, key_uv and the signature, so Maya, not Pip, agreed',['kbia']],
     ['-','The chain has consented. Now the bank decides.',[]],
-    ['atlas','asb','Redeem the challenge, completion_mode deferred',['txnch','dtr']],
-    ['asb','atlas','deferral_code',['dtr'],1],
+    ['atlas','asb','Redeem the challenge, completion_mode deferred',['txnch','dtr'],0,'p7-redeem'],
+    ['asb','atlas','deferral_code',['dtr'],1,'p7-def'],
     ['asb','maya','Prompt in the bank\'s app with the challenge details',[]],
     ['maya','asb','Confirm €1,500',[],1],
     ['atlas','asb','Poll with the deferral_code',['dtr']],
-    ['asb','atlas','Single-use token for €1,500, carrying txn, cnf is Ledger\'s key, no refresh token',['txnch'],1],
-    ['atlas','ledger','approve-modified at €1,500, with the token in credentials',['paceauthz'],1],
+    ['asb','atlas','Single-use token for €1,500, carrying txn, cnf is Ledger\'s key, no refresh token',['txnch'],1,'p7-tok'],
+    ['atlas','ledger','approve-modified at €1,500, with the token in credentials',['paceauthz'],1,'p7-aresp'],
     ['ledger','ledger','Check it answers its own request, comes from its approver, is the first response and only narrows',['paceauthz']],
-    ['ledger','api','Transfer €1,500 with the approval token and a DPoP proof',['txnch','dpop','dpophs']],
+    ['ledger','api','Transfer €1,500 with the approval token and a DPoP proof',['txnch','dpop','dpophs'],0,'p7-x2'],
     ['api','api','Verify the token, its cnf against Ledger\'s proof, the details, and that txn is unused',['txnch']],
     ['api','ledger','Transfer done',[],1],
-    ['ledger','atlas','Closure complete, and Atlas ends d-bank with a completed result',['pace']],
+    ['ledger','atlas','Closure complete, and Atlas ends d-bank with a completed result',['pace'],0,'p7-term'],
     ['-','Without a resource challenge, actor-bound token exchange at AS-B gives the same single-use token',['abte']],
     ['-','If Maya\'s identity provider approves instead of the bank, CIBA carries the request',['ciba']],
     ['-','Maya could also confirm the whole grant with m when it is set up',['pcg']],
   ]},
   8: { p: [['ha','Housing agent','Domain A'],['sc','Scout','Domain A'],['att','Delegation Attester','Domain P'],['oh','Oblivious relay'],['mcp','Listings server','Domain L']], m: [
-    ['ha','sc','Maya\'s budget and dates as selectively disclosed claims, not Maya\'s name or bank',['sdjwt']],
+    ['ha','sc','Maya\'s budget and dates as selectively disclosed claims, not Maya\'s name or bank',['sdjwt'],0,'p8-sd'],
     ['ha','sc','Dialog content encrypted under d-scouts\' own MLS group',['mls','pacemls']],
     ['sc','att','Request Privacy Pass tokens against the delegation chain',['pp','ppagents']],
     ['att','sc','50 tokens. The Attester learns counts, not the sites searched.',['ppagents'],1],
-    ['sc','oh','Encrypted search with a token and a proof by a one-time key',['ohttp','pp']],
+    ['sc','oh','Encrypted search with a token and a proof by a one-time key',['ohttp','pp'],0,'p8-oh'],
     ['oh','mcp','Forward, without the scout\'s address',['ohttp']],
-    ['mcp','mcp','A valid token, so some authorized agent searched',['pp']],
+    ['mcp','mcp','A valid token, so some authorized agent searched',['pp'],0,'p8-pp'],
     ['mcp','sc','Results, back through the relay',['ohttp'],1],
     ['-','The relay sees the address but not the content. The listings server sees the content but not who.',[]],
     ['-','Each chain names Maya by a pseudonym that only the root issuer can resolve',['dbc']],
   ]},
   9: { p: [['maya','Maya'],['op','Maya\'s OP'],['pip','Pip','Domain P'],['atlas','Atlas','Domain A'],['ha','Housing agent','Domain A'],['sc','Scouts','Domain A'],['las','Listings AS','Domain L']], m: [
     ['maya','pip','"Stop the housing search"',[]],
-    ['pip','atlas','CANCEL with scope subtree in d-task',['pace']],
+    ['pip','atlas','CANCEL with scope subtree in d-task',['pace'],0,'p9-cancel'],
     ['atlas','ha','CANCEL in d-housing',['pace']],
     ['ha','sc','CANCEL in d-scouts',['pace']],
     ['sc','ha','stopped',['pace'],1],
-    ['ha','atlas','irreversible, the €400 deposit was paid, compensation is a refund',['pace'],1],
+    ['ha','atlas','irreversible, the €400 deposit was paid, compensation is a refund',['pace'],1,'p9-ack'],
     ['atlas','pip','CANCEL_ACK with the least favorable outcome and the details',['pace'],1],
     ['pip','maya','Search stopped, deposit already paid, refund requested',[],1],
     ['-','The work has stopped. Now the authority is withdrawn.',[]],
-    ['pip','pip','Mark DT_1 invalid in its Token Status List',['status']],
-    ['pip','atlas','SET with a delegation-revoked event naming DT_1',['set','revoke']],
+    ['pip','pip','Mark DT_1 invalid in its Token Status List',['status'],0,'p9-status'],
+    ['pip','atlas','SET with a delegation-revoked event naming DT_1',['set','revoke'],0,'p9-set'],
     ['atlas','ha','Relay it inside a SET of its own, and TERMINATE d-housing',['set','revoke','pace']],
     ['ha','sc','Relay it, and TERMINATE d-scouts',['revoke','pace']],
     ['sc','las','A scout that missed it asks for a new token',['tokex']],
     ['las','las','Check the status of every link, find DT_1 revoked, and fail closed if status is stale',['status']],
-    ['las','sc','Refused, and tokens issued from the chain revoked',['revoke'],1],
+    ['las','sc','Refused, and tokens issued from the chain revoked',['revoke'],1,'p9-refuse'],
     ['-','If Maya\'s session ends instead, the same cascade starts at Pip',[]],
-    ['op','pip','Back-Channel Logout token or a CAEP session-revoked event',['bclogout','caep','ssf']],
+    ['op','pip','Back-Channel Logout token or a CAEP session-revoked event',['bclogout','caep','ssf'],0,'p9-logout'],
   ]},
   10: { p: [['pip','Pip','Domain P'],['bank','Bank\'s company agent','Domain B'],['asb','AS-B','Domain B']], m: [
     ['pip','bank','Find the bank\'s agent from its published poppy.json',['pace']],
     ['pip','bank','Open a conversation with an identifier used only with this bank',['pace']],
     ['bank','pip','Ask for account access',['pace'],1],
-    ['pip','asb','Sign in over HTTPS',['oauth21','dpop']],
+    ['pip','asb','Sign in over HTTPS, with a DPoP proof made with Pip\'s key',['oauth21','dpop']],
     ['asb','pip','DPoP-bound token',['dpop'],1],
     ['pip','bank','Next control message carries the token',['pace','dpop']],
     ['bank','pip','Closing statement, and an offer to keep the account open',['pace'],1],
-    ['pip','bank','TERMINATE with contact_limits opting out of further contact',['pace']],
+    ['pip','bank','TERMINATE with contact_limits opting out of further contact',['pace'],0,'p10-term'],
     ['bank','pip','A later offer',['pace']],
-    ['pip','bank','Refused with ERROR unwanted-contact',['pace'],1],
+    ['pip','bank','Refused with ERROR unwanted-contact',['pace'],1,'p10-err'],
     ['-','If the bank calls by phone instead',[]],
-    ['bank','pip','SIP call with an attested number and a signed call reason',['stir','rcd','pacetel']],
+    ['bank','pip','SIP call with an attested number and a signed call reason',['stir','rcd','pacetel'],0,'p10-sip'],
     ['pip','pip','Record what STIR attested, and apply the same contact limits',['pacetel']],
     ['-','For email, one-click unsubscribe is the nearest equivalent to contact limits',['unsub']],
   ]},
   11: { p: [['all','Every party'],['log','Transparency log','and witnesses'],['reg','Regulator']], m: [
-    ['all','log','Each signed object it relied on, keyed by dialog identifier',['scitt','trail','paceauthz']],
+    ['all','log','Each signed object it relied on, keyed by dialog identifier',['scitt','trail','paceauthz'],0,'p11-entry'],
     ['all','log','When each entry was accepted, with verifiable time',['roughtime']],
-    ['log','all','Receipts, or inclusion in witnessed tree heads',['scitt','trail'],1],
+    ['log','all','Receipts, or inclusion in witnessed tree heads',['scitt','trail'],1,'p11-rcpt'],
     ['reg','log','Records for the €1,500 transfer',[]],
     ['log','reg','Records with inclusion proofs',['scitt','trail'],1],
     ['reg','reg','Who started it, from H and the bank token under their issuers\' keys',[]],
@@ -819,25 +847,866 @@ const FLOWS = {
     ['reg','reg','The housing branch verifies link by link. Only resolving the pseudonym needs the root issuer.',['dbc']],
   ]},
 };
+
+// Examples of what each message carries. Each entry is a list of [title, text] blocks.
+// In the text, a line containing " ⟸ " is highlighted, and what follows the marker is its explanation.
+const EX = {
+'p1-auth': [['Request from Pip to Maya\'s OP, through the browser', `GET /authorize?response_type=code
+  &client_id=https://pip.example/client  ⟸ Pip is the relying party, so the ID Token will be addressed to Pip
+  &redirect_uri=https://pip.example/cb
+  &scope=openid%20email
+  &state=af0ifjsldkj
+  &nonce=n-0S6_WzA2Mj  ⟸ A fresh value that must come back inside the ID Token, so an old token cannot be replayed
+Host: op.example`]],
+'p1-idt': [['ID Token, decoded payload', `{
+  "iss": "https://op.example",
+  "sub": "pw-3f9a71c2",  ⟸ Pairwise identifier, different at every relying party, so others cannot link Maya
+  "aud": "https://pip.example/client",  ⟸ Addressed to Pip alone. No other party accepts it.
+  "nonce": "n-0S6_WzA2Mj",  ⟸ Matches the nonce Pip sent
+  "sid": "08a5019c-17e1-4977-8f42-65a12843ea02",  ⟸ Session id Pip records, so a later logout can find this session
+  "auth_time": 1796700000,
+  "iat": 1796700002,
+  "exp": 1796700302
+}`]],
+'p1-par': [['Pushed authorization request', `POST /par HTTP/1.1
+Host: as-p.example
+Content-Type: application/x-www-form-urlencoded
+
+client_id=https://pip.example/client
+&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&client_assertion=eyJhbGciOiJFUzI1NiIsImtpZCI6InBpcC0xIn0…  ⟸ A JWT signed with Pip's client key, proving the request comes from Pip
+&response_type=code
+&redirect_uri=https://pip.example/cb
+&state=Zm9vYmFy
+&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM  ⟸ Hash of a secret only Pip knows. Pip reveals it when redeeming the code.
+&code_challenge_method=S256
+&authorization_details=[…]  ⟸ The grant itself, decoded below`],
+ ['authorization_details, decoded', `[{
+  "type": "relocation",
+  "actions": ["plan", "book", "pay", "close_account"],
+  "locations": ["https://atlas.example", "https://as-b.bank.example"],
+  "limit": {"currency": "EUR", "amount": "5000.00"},  ⟸ The ceiling every later delegation must stay under
+  "valid_until": "2026-12-31T00:00:00Z"
+}]`]],
+'p1-parr': [['Response from AS-P', `HTTP/1.1 201 Created
+Content-Type: application/json
+
+{
+  "request_uri": "urn:ietf:params:oauth:request_uri:6esc_11ACC5bwc014ltc14eY22c",  ⟸ An opaque reference. Only this passes through the browser.
+  "expires_in": 60
+}`]],
+'p1-front': [['Front-channel request', `GET /authorize?client_id=https://pip.example/client
+  &request_uri=urn:ietf:params:oauth:request_uri:6esc_11ACC5bwc014ltc14eY22c  ⟸ The browser sees this reference, never the grant or its limits
+Host: as-p.example`]],
+'p1-code': [['Redirect back to Pip', `HTTP/1.1 302 Found
+Location: https://pip.example/cb
+  ?code=SplxlOBeZQQYbYS6WxSbIA  ⟸ One-time code, useless without the PKCE verifier
+  &state=Zm9vYmFy  ⟸ The state Pip sent, so Pip knows this answers its own request`]],
+'p1-tok': [['Token request', `POST /token HTTP/1.1
+Host: as-p.example
+Content-Type: application/x-www-form-urlencoded
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7…  ⟸ Proof of possession, decoded below. This is how AS-P learns key k.
+
+grant_type=authorization_code
+&code=SplxlOBeZQQYbYS6WxSbIA
+&redirect_uri=https://pip.example/cb
+&code_verifier=dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk  ⟸ The secret behind code_challenge. Only Pip has it.
+&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&client_assertion=eyJhbGciOiJFUzI1NiIsImtpZCI6InBpcC0xIn0…`],
+ ['DPoP proof, decoded', `// JOSE header
+{
+  "typ": "dpop+jwt",
+  "alg": "ES256",
+  "jwk": {  ⟸ Pip's public key k, carried in the proof itself, so no registration is needed
+    "kty": "EC", "crv": "P-256",
+    "x": "l8tFrhx-34tV3hRICRDY9zCkDlpBhF42UQUfWVAWBFs",
+    "y": "9VE4jf_Ok_o64zbTTlcuNJajHmt6v9TDVrU0CdvGRDA"
+  }
+}
+// payload, signed with the private half of k
+{
+  "jti": "-BwC3ESc6acc2lTc",  ⟸ Unique per proof, so a captured proof cannot be replayed
+  "htm": "POST",
+  "htu": "https://as-p.example/token",  ⟸ Valid only for this method and URL
+  "iat": 1796700060
+}`]],
+'p1-t0': [['Token response', `HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "access_token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImFzLXAtMSJ9…",
+  "token_type": "DPoP",  ⟸ Usable only together with a fresh proof from key k
+  "expires_in": 300,
+  "refresh_token": "Q..Zkm29sexh"
+}`],
+ ['Access token T0, decoded payload', `{
+  "iss": "https://as-p.example",
+  "sub": "pw-77d0e1",
+  "client_id": "https://pip.example/client",
+  "exp": 1796700360,
+  "cnf": {
+    "jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"  ⟸ SHA-256 thumbprint of the jwk in Pip's DPoP proof. Binds T0 to key k.
+  },
+  "authorization_details": [{
+    "type": "relocation",
+    "limit": {"currency": "EUR", "amount": "5000.00"}
+  }]
+}`]],
+'p1-kreq': [['Token exchange from the OP\'s app on Maya\'s phone', `POST /token HTTP/1.1
+Host: op.example
+Content-Type: application/x-www-form-urlencoded
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7…  ⟸ Proof made with key m, so the OP learns m and sees this app holds it
+
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+&subject_token=eyJhbGciOiJSUzI1NiIs…  ⟸ The phone app's own ID Token for Maya
+&subject_token_type=urn:ietf:params:oauth:token-type:id_token
+&requested_token_type=urn:ietf:params:oauth:token-type:kbia  ⟸ Asks for a Key-Bound Identity Assertion. The exact URI is set by the KBIA draft.`]],
+'p1-kbia': [['KBIA, decoded payload', `{
+  "iss": "https://op.example",
+  "sub": "pw-a10c55",
+  "cnf": {
+    "jwk": {"kty": "EC", "crv": "P-256", "x": "Ztx1Qw…", "y": "Qw3mZt…"}  ⟸ Maya's phone key m. A signature by m is Maya's.
+  },
+  "key_uv": true,  ⟸ m signs only after user verification, here Maya's fingerprint
+  "_sd": ["CrQe7S5kqBAHt-nMYXgc6bdt2SH5aTY1sU_M-PgkjPI"],  ⟸ Maya's verified email, disclosed only when needed
+  "_sd_alg": "sha-256",
+  "iat": 1796700000,
+  "exp": 1799292000
+}`]],
+
+'p2-401': [['Response from the MCP server', `HTTP/1.1 401 Unauthorized
+WWW-Authenticate: DPoP algs="ES256",
+  resource_metadata="https://listings.example/.well-known/oauth-protected-resource/mcp"  ⟸ Where to read who issues tokens for this tool`]],
+'p2-prm': [['Protected Resource Metadata', `{
+  "resource": "https://listings.example/mcp",  ⟸ Pip checks this equals the URL it called
+  "authorization_servers": ["https://as.listings.example"],  ⟸ The only AS whose tokens this tool accepts
+  "scopes_supported": ["listings.search", "listings.apply"],
+  "dpop_bound_access_tokens_required": true  ⟸ Tokens must be bound to a key, so Pip will have to send a DPoP proof
+}`]],
+'p2-asm': [['Authorization server metadata', `{
+  "issuer": "https://as.listings.example",  ⟸ Must equal the AS the tool's metadata named
+  "authorization_endpoint": "https://as.listings.example/authorize",
+  "token_endpoint": "https://as.listings.example/token",
+  "client_id_metadata_document_supported": true,  ⟸ Accepts a URL as client_id, so Pip needs no registration
+  "dpop_signing_alg_values_supported": ["ES256"],
+  "code_challenge_methods_supported": ["S256"]
+}`]],
+'p2-auth': [['Authorization request, through the browser', `GET /authorize?response_type=code
+  &client_id=https://pip.example/client  ⟸ A URL. The AS fetches it to learn who Pip is.
+  &redirect_uri=https://pip.example/cb
+  &resource=https://listings.example/mcp  ⟸ Resource indicator. The token will be valid at this tool only.
+  &scope=listings.search  ⟸ Narrow scope, search only
+  &code_challenge=K2-ltc83acc4h0c9w6ESC_rEMTJ3bww-uCHaoeK1t8U
+  &code_challenge_method=S256
+  &state=b7Qd
+Host: as.listings.example`]],
+'p2-cimd': [['Pip\'s Client ID Metadata Document, served at its client_id', `GET /client HTTP/1.1
+Host: pip.example
+
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "client_id": "https://pip.example/client",  ⟸ Must equal the URL it was fetched from
+  "client_name": "Pip",
+  "redirect_uris": ["https://pip.example/cb"],  ⟸ The AS will send the code only here
+  "token_endpoint_auth_method": "private_key_jwt",
+  "jwks_uri": "https://pip.example/jwks.json"  ⟸ Keys for Pip's client assertion. The DPoP key is not listed here. It arrives in the proof.
+}`]],
+'p2-code': [['Redirect back to Pip', `HTTP/1.1 302 Found
+Location: https://pip.example/cb?code=Hk9sq2Ld0aPz&state=b7Qd  ⟸ Sent to the redirect URI from Pip's metadata document`]],
+'p2-tok': [['Token request', `POST /token HTTP/1.1
+Host: as.listings.example
+Content-Type: application/x-www-form-urlencoded
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7…  ⟸ This is how the Listings AS gets Pip's key. The public key is in this proof's header.
+
+grant_type=authorization_code
+&code=Hk9sq2Ld0aPz
+&redirect_uri=https://pip.example/cb
+&code_verifier=7aY3m0QwLx2b…
+&resource=https://listings.example/mcp
+&client_id=https://pip.example/client
+&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&client_assertion=eyJhbGciOiJFUzI1NiIsImtpZCI6InBpcC0xIn0…  ⟸ Signed with a key listed at jwks_uri, so the AS knows this is Pip`],
+ ['DPoP proof, decoded', `// JOSE header
+{
+  "typ": "dpop+jwt",
+  "alg": "ES256",
+  "jwk": {  ⟸ Pip's public key. The AS computes its SHA-256 thumbprint (RFC 7638).
+    "kty": "EC", "crv": "P-256",
+    "x": "l8tFrhx-34tV3hRICRDY9zCkDlpBhF42UQUfWVAWBFs",
+    "y": "9VE4jf_Ok_o64zbTTlcuNJajHmt6v9TDVrU0CdvGRDA"
+  }
+}
+// payload, signed with the matching private key, which proves Pip holds it
+{
+  "jti": "e1j3V_bKic8-LAEB",
+  "htm": "POST",
+  "htu": "https://as.listings.example/token",
+  "iat": 1796700400
+}`]],
+'p2-tokr': [['Token response', `{
+  "access_token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImxzLTEifQ…",
+  "token_type": "DPoP",
+  "expires_in": 600
+}`],
+ ['Access token, decoded payload', `{
+  "iss": "https://as.listings.example",
+  "sub": "pw-c2e0f8",
+  "client_id": "https://pip.example/client",
+  "aud": "https://listings.example/mcp",  ⟸ Valid at this tool only, from the resource parameter
+  "scope": "listings.search",
+  "exp": 1796701000,
+  "cnf": {
+    "jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"  ⟸ Thumbprint of the jwk in the proof of message 10. Only the holder of that key can use the token.
+  }
+}`]],
+'p2-call': [['Tool call', `POST /mcp HTTP/1.1
+Host: listings.example
+Authorization: DPoP eyJhbGciOiJFUzI1NiIsImtpZCI6ImxzLTEifQ…  ⟸ The token, presented with scheme DPoP
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7…  ⟸ A fresh proof for this call, decoded below
+Content-Type: application/json
+
+{"jsonrpc": "2.0", "id": 7, "method": "tools/call",
+ "params": {"name": "search_listings",
+            "arguments": {"city": "Lisbon", "max_rent_eur": 1800, "move_in": "2027-01-02"}}}`],
+ ['DPoP proof payload', `{
+  "jti": "7d1Fq0-Lm2",
+  "htm": "POST",
+  "htu": "https://listings.example/mcp",
+  "iat": 1796700420,
+  "ath": "fUHyO2r2Z3DZ53EsNrWBb0xWXoaNy59IiKCAqksmQEo"  ⟸ Hash of the access token, which ties this proof to this token
+}`]],
+'p2-up': [['Token exchange by the MCP server', `POST /token HTTP/1.1
+Host: as.listings.example
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+&subject_token=eyJhbGciOiJFUzI1NiIsImtpZCI6ImxzLTEifQ…  ⟸ Pip's token, shown only to the AS that issued it
+&subject_token_type=urn:ietf:params:oauth:token-type:access_token
+&actor_token=eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoi…  ⟸ The MCP server's own credential. It becomes the actor.
+&actor_token_type=urn:ietf:params:oauth:token-type:jwt
+&audience=https://geo.listings.example  ⟸ The new token works only at the upstream API`]],
+
+'p3-wit': [['Workload Identity Token, decoded', `// JOSE header
+{"typ": "wit+jwt", "alg": "ES256", "kid": "atlas-ca-2026"}
+// payload
+{
+  "iss": "wimse://atlas.example",  ⟸ Atlas's platform. Receivers check this against Domain A's trust bundle.
+  "sub": "wimse://atlas.example/agents/atlas",  ⟸ Which software this is
+  "jti": "wit-81d2",
+  "exp": 1796703600,
+  "cnf": {
+    "jwk": {"kty": "OKP", "crv": "Ed25519", "x": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}  ⟸ Key held only by this running instance
+  }
+}`]],
+'p3-wpt': [['Request carrying the badge and a proof', `POST /accounts/close HTTP/1.1
+Host: ledger.bank.example
+Authorization: DPoP eyJhbGciOiJFUzI1NiIsImtpZCI6ImFzLWItMSJ9…
+Workload-Identity-Token: eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoi…  ⟸ The badge from step 3
+Workload-Proof-Token: eyJ0eXAiOiJ3cHQrand0IiwiYWxnIjoi…  ⟸ A fresh proof for this request, decoded below`],
+ ['Workload Proof Token, decoded payload', `{
+  "aud": "https://ledger.bank.example/accounts/close",  ⟸ Valid only at this target
+  "jti": "wpt-4c1b",
+  "exp": 1796700330,
+  "wth": "M4Hb1xQ0n…",  ⟸ Hash of the WIT, so the proof cannot be paired with another badge
+  "ath": "fUHyO2r2Z3…"  ⟸ Hash of the access token on the same request. Inside a bank, tth covers a Txn-Token the same way.
+}`]],
+'p3-sig': [['Signed request, where the body matters', `POST /payments HTTP/1.1
+Host: pay.bank.example
+Content-Type: application/json
+Content-Digest: sha-256=:X48E9qOokqqrvdts8nOJRJN3OWDUoyWxBf7kbu9DBPE=:  ⟸ Hash of the body, so the amount is covered
+Workload-Identity-Token: eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoi…
+Signature-Input: wimse=("@method" "@target-uri" "content-digest" "workload-identity-token");created=1796700300;expires=1796700330;nonce="Yz8k1";tag="wimse-workload-to-workload"  ⟸ The parts of the request that the signature covers
+Signature: wimse=:wPr0tTmYm0k…:
+
+{"amount": {"value": "1500.00", "currency": "EUR"},
+ "creditor_iban": "PT50000201231234567890154"}`]],
+
+'p4-open': [['PACE OPEN for d-task', `{
+  "version": 1,
+  "type": "OPEN",
+  "dialog_id": "7d2f6c1e-3b8a-4e55-9c0d-2a61f4b9e012",  ⟸ d-task. Every later message and credential is tied to it.
+  "generation": 0,
+  "sender_id": "pip-7k2",  ⟸ An identifier Pip uses with Atlas only
+  "message_id": "c1a4f0e2-6b3d-4a17-8e5c-9d0b2f7a1c33",
+  "context": {
+    "dialog_id": "7d2f6c1e-3b8a-4e55-9c0d-2a61f4b9e012",
+    "generation": 0,
+    "controller_id": "pip-7k2",
+    "state": "pending",
+    "participants": [
+      {"participant_id": "pip-7k2", "state": "active"},
+      {"participant_id": "atlas", "state": "invited"}
+    ]
+  },
+  "nonce": "Na-Tq8m0vB1kRj3zXc5aYp2Lw",  ⟸ N_a. Atlas must sign this in its reply.
+  "credentials": {  ⟸ Format chosen by the deployment, shown here as an object
+    "delegations": ["eyJ…DT_0", "eyJ…DT_1", "eyJ…flights", "eyJ…H"],  ⟸ Atlas's authority for housing, flights and the bank
+    "proof": "eyJ0eXAiOiJ3cHQrand0IiwiYWxnIjoi…"
+  }
+}`],
+ ['Pip\'s WPT, decoded payload', `{
+  "aud": "atlas",
+  "jti": "wpt-0a9e",
+  "exp": 1796700330,
+  "wth": "Rk2s9mPq…",
+  "mth": {"p": "json-jcs", "h": "pLk2tQ3m…Gv0"}  ⟸ Hash of this OPEN without its credentials. A relay that pastes the credentials into its own OPEN fails this check.
+}`]],
+'p4-acc': [['PACE ACCEPT from Atlas', `{
+  "version": 1,
+  "type": "ACCEPT",
+  "dialog_id": "7d2f6c1e-3b8a-4e55-9c0d-2a61f4b9e012",
+  "generation": 1,
+  "sender_id": "atlas",
+  "message_id": "5e0b7d21-9c4a-4f3e-b812-6a2d0c9f4e57",
+  "in_reply_to": "c1a4f0e2-6b3d-4a17-8e5c-9d0b2f7a1c33",  ⟸ Answers Pip's OPEN
+  "nonce": "Nb-3zXc5aYp2Lw0vB1kRjTq8m",  ⟸ N_b. Pip must sign this next.
+  "credentials": {"proof": "eyJ0eXAiOiJ3cHQrand0IiwiYWxnIjoi…"}
+}`],
+ ['Atlas\'s WPT, decoded payload', `{
+  "aud": "pip-7k2",
+  "nonce": "Na-Tq8m0vB1kRj3zXc5aYp2Lw",  ⟸ Echo of N_a, which proves Atlas is live and holds its key
+  "wth": "Hw4c0Tz…",
+  "mth": {"p": "json-jcs", "h": "q81Lx0Zr…T2a"}
+}`]],
+'p4-upd': [['Pip\'s WPT on UPDATE, decoded payload', `{
+  "aud": "atlas",
+  "nonce": "Nb-3zXc5aYp2Lw0vB1kRjTq8m",  ⟸ Echo of N_b. A relay that replayed Pip's OPEN could not produce this.
+  "wth": "Rk2s9mPq…",
+  "mth": {"p": "json-jcs", "h": "Zt7vQ1n…8Rb"}
+}`]],
+'p4-ctx': [['An MCP call made for the dialog', `{
+  "jsonrpc": "2.0", "id": 12, "method": "tools/call",
+  "params": {
+    "name": "plan_move",
+    "arguments": {"from": "Berlin", "to": "Lisbon"},
+    "_meta": {
+      "org.ietf.agentproto/dialog-context": {  ⟸ Joins this call to d-task. Over HTTP the WPT covers it through dth.
+        "dialog_id": "7d2f6c1e-3b8a-4e55-9c0d-2a61f4b9e012",
+        "generation": 2
+      }
+    }
+  }
+}`]],
+
+'p5-dt0': [['DT_0, the root, decoded payload', `{
+  "iss": "https://as-p.example",  ⟸ The root. Verifiers trust AS-P's key.
+  "sub": "ps-9Qe2LmX0",  ⟸ A per-chain pseudonym for Maya
+  "sub_kind": "pseudonym",
+  "client_id": "pip-7k2",
+  "aud": ["housing", "flights", "bank"],
+  "authorization_details": [{"type": "relocation",
+    "limit": {"currency": "EUR", "amount": "5000.00"}}],
+  "cnf": {"jkt": "0ZcOCORZNYy-DWpqq30jZyJGHTN0d2HglBV3uiguA4I"},  ⟸ Pip's key. Only Pip can sign the next link.
+  "del_bind": "delegator",  ⟸ Every later link must be signed by its delegator
+  "jti": "dt0-5a1",
+  "exp": 1798000000
+}`]],
+'p5-dt1': [['DT_1, signed by Pip, decoded', `// JOSE header
+{"alg": "ES256", "jwk": {"kty": "EC", "crv": "P-256", "x": "l8tF…", "y": "9VE4…"}}  ⟸ Pip's key k, included because DT_0's cnf has only a thumbprint
+// payload
+{
+  "iss": "pip-7k2",  ⟸ Must equal DT_0's client_id
+  "sub": "ps-9Qe2LmX0",  ⟸ The same pseudonym on every link
+  "sub_kind": "pseudonym",
+  "client_id": "atlas",  ⟸ The next agent
+  "aud": ["housing"],
+  "authorization_details": [{"type": "relocation", "actions": ["housing"],
+    "limit": {"currency": "EUR", "amount": "1000.00"}}],  ⟸ Narrower than €5,000
+  "cnf": {"jkt": "nH8a3Lr2Vb0kQ5…"},  ⟸ Atlas's key
+  "par_hash": "u3RkW0bZ…",  ⟸ Hash of DT_0, so this link cannot be moved to another chain
+  "ctx": "7d2f6c1e-3b8a-4e55-9c0d-2a61f4b9e012",  ⟸ d-task, where Pip delegated
+  "del_bind": "delegator",
+  "jti": "dt1-c90"
+}`]],
+'p5-dt2': [['PACE OPEN for d-housing, excerpt', `{
+  "version": 1,
+  "type": "OPEN",
+  "dialog_id": "a41e93b0-2d6f-4c8a-b0e7-5f1c9d3a8e26",
+  "sender_id": "atlas",
+  "context": {
+    "controller_id": "atlas",
+    "parent_dialog_ids": ["7d2f6c1e-3b8a-4e55-9c0d-2a61f4b9e012"],  ⟸ Lineage to d-task, so a cancel there reaches here
+    …
+  },
+  "credentials": {
+    "delegations": ["eyJ…DT_0", "eyJ…DT_1", "eyJ…DT_2"],  ⟸ The whole chain, so the housing agent can check it back to AS-P
+    "proof": "eyJ…"
+  }
+}`],
+ ['DT_2, signed by Atlas, decoded payload', `{
+  "iss": "atlas",
+  "sub": "ps-9Qe2LmX0",
+  "sub_kind": "pseudonym",
+  "client_id": "housing-agent",
+  "aud": ["housing"],
+  "authorization_details": [{"type": "relocation", "actions": ["deposit"],
+    "limit": {"currency": "EUR", "amount": "400.00"}}],  ⟸ Narrower again
+  "cnf": {"jkt": "Hq2v8sT1…"},
+  "par_hash": "c7pN1aQx…",
+  "ctx": "7d2f6c1e-3b8a-4e55-9c0d-2a61f4b9e012",  ⟸ d-task, the dialog in which Atlas received the authority it now delegates
+  "del_bind": "delegator",
+  "jti": "dt2-71b"
+}`]],
+'p5-tx': [['Token exchange by a scout', `POST /token HTTP/1.1
+Host: as.listings.example
+Content-Type: application/x-www-form-urlencoded
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7…  ⟸ Made with the scout's key. Its thumbprint must equal the cnf of the scout's own link.
+
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+&subject_token=eyJ…DT_0~eyJ…DT_1~eyJ…DT_2~eyJ…DT_3  ⟸ The whole chain, down to this scout's link
+&subject_token_type=urn:ietf:params:oauth:token-type:delegation-chain  ⟸ Illustrative type URI
+&resource=https://listings.example/mcp
+&scope=listings.search`]],
+'p5-tok': [['Token issued to the scout, decoded payload', `{
+  "iss": "https://as.listings.example",
+  "sub": "ps-9Qe2LmX0",  ⟸ Still only the pseudonym
+  "aud": "https://listings.example/mcp",
+  "scope": "listings.search",
+  "act": {"sub": "scout-3", "act": {"sub": "housing-agent", "act": {"sub": "atlas"}}},
+  "cnf": {"jkt": "Sc3kT9wq…"},  ⟸ The scout's key, from its DPoP proof
+  "exp": 1796701020  ⟸ Short-lived, so revocation takes effect quickly
+}`]],
+
+'p6-h': [['Hand-off token H, decoded payload', `{
+  "iss": "https://as-p.example",
+  "aud": "https://as-p.example",  ⟸ Only AS-P accepts it, so it is good only for the next exchange
+  "sub": "pw-77d0e1",
+  "client_id": "https://pip.example/client",
+  "may_act": {"sub": "https://atlas.example/client"},  ⟸ Only Atlas may exchange it
+  "authorization_details": [{
+    "type": "account_closure",
+    "account": "DE89370400440532013000",
+    "transfer_to": "PT50000201231234567890154",
+    "limit": {"currency": "EUR", "amount": "2000.00"}  ⟸ Narrowed from the €5,000 relocation grant
+  }],
+  "exp": 1796703600
+}`]],
+'p6-greq': [['Token exchange by Atlas at AS-P', `POST /token HTTP/1.1
+Host: as-p.example
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+&subject_token=eyJ…H  ⟸ The hand-off Pip gave Atlas
+&subject_token_type=urn:ietf:params:oauth:token-type:access_token
+&actor_token=eyJ0eXAiOiJ3aXQrand0IiwiYWxnIjoi…  ⟸ Atlas's own credential. AS-P checks it matches may_act.
+&actor_token_type=urn:ietf:params:oauth:token-type:jwt
+&audience=https://as-b.bank.example  ⟸ The grant will be addressed to the bank's AS
+&requested_token_type=urn:ietf:params:oauth:token-type:jwt
+&client_id=https://atlas.example/client
+&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&client_assertion=eyJ…`]],
+'p6-g': [['JWT authorization grant G, decoded payload', `{
+  "iss": "https://as-p.example",  ⟸ AS-B trusts this issuer's key by agreement
+  "aud": "https://as-b.bank.example",  ⟸ Usable only at the bank's AS
+  "sub": "pw-b-1c4e",  ⟸ Maya's identifier at AS-P for the bank. AS-B maps it to its own customer record.
+  "act": {"sub": "https://atlas.example/client",
+          "act": {"sub": "https://pip.example/client"}},  ⟸ Atlas acting, with Pip beneath
+  "authorization_details": [{"type": "account_closure",
+    "account": "DE89370400440532013000",
+    "limit": {"currency": "EUR", "amount": "2000.00"}}],
+  "jti": "g-5520",
+  "exp": 1796700600  ⟸ Minutes, not hours
+}`]],
+'p6-gp': [['Grant presented to AS-B', `POST /token HTTP/1.1
+Host: as-b.bank.example
+Content-Type: application/x-www-form-urlencoded
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7…  ⟸ Made with Atlas's key. The bank token will be bound to it.
+
+grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer
+&assertion=eyJ…G  ⟸ The grant from AS-P
+&client_id=https://atlas.example/client
+&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&client_assertion=eyJ…`]],
+'p6-bt': [['Bank access token, decoded payload', `{
+  "iss": "https://as-b.bank.example",
+  "sub": "cust-55102",  ⟸ The bank's own identifier for Maya
+  "aud": "https://ledger.bank.example",
+  "client_id": "https://atlas.example/client",
+  "act": {"sub": "https://atlas.example/client",
+          "act": {"sub": "https://pip.example/client"}},  ⟸ Who acted for whom. Earlier actors are informational only.
+  "authorization_details": [{"type": "account_closure",
+    "account": "DE89370400440532013000",
+    "limit": {"currency": "EUR", "amount": "2000.00"}}],
+  "cnf": {"jkt": "nH8a3Lr2Vb0kQ5…"},  ⟸ Atlas's key, so only Atlas can present it
+  "exp": 1796701800
+}`]],
+'p6-open': [['PACE OPEN for d-bank, excerpt', `{
+  "version": 1,
+  "type": "OPEN",
+  "dialog_id": "e90b5a7c-1f2d-4e3b-8c6a-0d9e7f4b2a18",  ⟸ No parent_dialog_ids. Atlas keeps the link to d-task to itself.
+  "sender_id": "atlas",
+  "purpose": "Close Maya's account and move the balance to Maya's new account",  ⟸ Why Atlas is making contact
+  "basis": "existing-relationship",  ⟸ Ledger checks this against the bank's own records of Maya
+  "nonce": "Nc-9fQ2rT7mLx0bZ4",
+  "credentials": {
+    "access_token": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImFzLWItMSJ9…",
+    "proof": "eyJ…"
+  }
+}`]],
+'p6-decl': [['Atlas\'s DECLARE, excerpt', `{
+  "type": "DECLARE",
+  "sender_id": "atlas",
+  "declaration": {
+    "kind": "agent",
+    "acts_for": "cust-55102",  ⟸ Atlas works for Maya
+    "posture": "adversarial"  ⟸ Interests differ, so each side shares only what the closure needs
+  }
+}`]],
+'p6-ldecl': [['Ledger\'s DECLARE, excerpt', `{
+  "type": "DECLARE",
+  "sender_id": "ledger",
+  "declaration": {
+    "kind": "agent",  ⟸ An AI agent, stated by Ledger itself. The controller cannot alter it.
+    "acts_for": "bank.example"  ⟸ Ledger works for the bank, not for Maya
+  }
+}`]],
+'p6-commit': [['Commitment proposed by Ledger', `{
+  "type": "commitment",
+  "commitment_id": "2b9d4c7e-1f3a-4e8b-9c6d-5a0f7e2b8d14",
+  "dialog_id": "e90b5a7c-1f2d-4e3b-8c6a-0d9e7f4b2a18",
+  "proposer": "ledger",
+  "parties": ["atlas", "ledger"],
+  "terms": [{
+    "type": "agent_action",
+    "action": "close_account",
+    "parameters": {"account": "DE89370400440532013000",
+                   "after": "balance transferred", "fee": "0.00"}
+  }],
+  "terms_hash": "Qm9sX2cL…",  ⟸ Maya and the bank each confirm this same hash. Until both do, nothing is agreed.
+  "status": "proposed",
+  "confirmations": [],
+  "signature": "eyJ…"
+}`]],
+'p6-txn': [['Transaction Token inside the bank, decoded payload', `{
+  "iss": "https://txn.bank.example",
+  "aud": "bank.example",  ⟸ Valid only inside the bank
+  "txn": "97053963-771d-49cc-a4e3-20aad399c312",
+  "sub_id": {"format": "opaque", "id": "cust-55102"},  ⟸ The customer, not Atlas's token
+  "scope": "account.close",
+  "tctx": {"dialog_id": "e90b5a7c-1f2d-4e3b-8c6a-0d9e7f4b2a18"},  ⟸ Ties internal calls to d-bank
+  "rctx": {"req_wl": "wimse://bank.example/ledger"},
+  "exp": 1796700360
+}`]],
+
+'p7-req': [['Transfer request from Ledger', `POST /payments HTTP/1.1
+Host: pay.bank.example
+Authorization: DPoP eyJhbGciOiJFUzI1NiIsImtpZCI6ImFzLWItMSJ9…
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIsImFsZyI6IkVTMjU2IiwiandrIjp7…
+Accept-Txn-Challenge: ?1  ⟸ Ledger can handle a challenge instead of a plain refusal
+Content-Type: application/json
+
+{"amount": {"value": "1520.00", "currency": "EUR"},
+ "debtor_iban": "DE89370400440532013000",
+ "creditor_iban": "PT50000201231234567890154"}`]],
+'p7-ch': [['Refusal with a challenge, simplified', `HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{"error": "transaction_authorization_required",
+ "transaction_challenge": "eyJ0eXAiOiJ0eG4tY2hhbGxlbmdlK2p3dCIs…"}  ⟸ Signed by the payment API, decoded below. The exact layout follows the Transaction Challenge draft.`],
+ ['Challenge, decoded payload', `{
+  "iss": "https://pay.bank.example",
+  "jti": "ch-7741",  ⟸ AS-B accepts each challenge only once
+  "txn": "txn-9f2e",  ⟸ The transaction id the approval token will carry
+  "exp": 1796701200,
+  "authorization_details": [{
+    "type": "payment_initiation",
+    "instructedAmount": {"currency": "EUR", "amount": "1520.00"},  ⟸ Exactly this transfer
+    "creditorAccount": {"iban": "PT50000201231234567890154"}
+  }],
+  "cnf": {"jkt": "Lq7Zr0eW…"}  ⟸ Ledger's key, taken from the token on the refused request. The approval will be usable only by Ledger.
+}`]],
+'p7-cp': [['Checkpoint request from Ledger to Atlas', `{
+  "type": "request",
+  "checkpoint_id": "6f1c0e9a-3c2d-4b7e-9a51-0d6c2f4e8b10",
+  "dialog_id": "e90b5a7c-1f2d-4e3b-8c6a-0d9e7f4b2a18",
+  "requester": "ledger",
+  "approver": "atlas",  ⟸ The controller of d-bank answers by default
+  "action": "transfer",
+  "parameters": {"amount": "1520.00", "currency": "EUR",
+                 "to": "PT50000201231234567890154"},
+  "deadline": "2026-12-09T17:00:00Z",  ⟸ No answer by then means no transfer
+  "nonce": "Tq8m0vB1kRj3zXc5aYp2Lw",
+  "authorization_details": [{
+    "type": "agent_action",
+    "checkpoint_id": "6f1c0e9a-3c2d-4b7e-9a51-0d6c2f4e8b10",
+    "action": "transfer",
+    "parameters": {"amount": "1520.00", "currency": "EUR",
+                   "to": "PT50000201231234567890154"},
+    "bounds": {"amount": "max"}  ⟸ An approver may lower the amount, never raise it or change anything else
+  }],
+  "resource_challenge": {"format": "oauth-txn-challenge",
+                         "value": "eyJ0eXAiOiJ0eG4tY2hhbGxlbmdlK2p3dCIs…"},  ⟸ The bank's challenge, unmodified
+  "signature": "eyJhbGciOiJFUzI1NiJ9..Mc4p…"  ⟸ Detached JWS over the JCS form, by Ledger's key
+}`]],
+'p7-relay': [['Atlas\'s relayed request in d-task, excerpt', `{
+  "type": "request",
+  "checkpoint_id": "0d3a9f61-5b2e-4c7d-8e1f-a4b6c9d2e0f3",
+  "dialog_id": "7d2f6c1e-3b8a-4e55-9c0d-2a61f4b9e012",
+  "requester": "atlas",  ⟸ Atlas asks Pip in its own name
+  "approver": "pip-7k2",
+  "action": "transfer",
+  "parameters": {"amount": "1520.00", "currency": "EUR",
+                 "to": "PT50000201231234567890154"},
+  "relayed_request": { … Ledger's signed request … },  ⟸ Evidence of what the performing agent asked for. Pip answers the outer request.
+  "resource_challenge": {"format": "oauth-txn-challenge", "value": "eyJ…"},  ⟸ Still unmodified
+  "signature": "eyJhbGciOiJFUzI1NiJ9..R9tw…"
+}`]],
+'p7-conf': [['Principal confirmation from Maya\'s phone', `"principal_confirmation": {
+  "format": "idp-key",  ⟸ A JWS by a key that Maya's identity provider binds to Maya
+  "value": "eyJhbGciOiJFUzI1NiJ9.eyJhdWQiOiJhdGxhcyIs…~eyJ…KBIA"
+}`],
+ ['The JWS, decoded payload', `{
+  "aud": "atlas",
+  "nonce": "Tq8m0vB1kRj3zXc5aYp2Lw",  ⟸ The checkpoint's nonce, so it cannot be reused for another checkpoint
+  "request_hash": "b2Wq9Lx…",  ⟸ Hash of Atlas's request with the amount replaced by €1,500. Maya confirms the modified action.
+  "iat": 1796701500
+}`]],
+'p7-presp': [['Pip\'s response to Atlas', `{
+  "type": "response",
+  "checkpoint_id": "0d3a9f61-5b2e-4c7d-8e1f-a4b6c9d2e0f3",
+  "request_hash": "x7RbQ0m…",  ⟸ Hash of Atlas's signed request. The answer applies to nothing else.
+  "approver": "pip-7k2",
+  "outcome": "approve-modified",  ⟸ Approved, but not as asked
+  "parameters": {"amount": "1500.00", "currency": "EUR",
+                 "to": "PT50000201231234567890154"},  ⟸ Lowered from €1,520
+  "principal_confirmation": {"format": "idp-key", "value": "eyJ…"},  ⟸ Maya's own signature. Atlas can tell Maya, not Pip, agreed.
+  "signature": "eyJhbGciOiJFUzI1NiJ9..Pw2e…"
+}`]],
+'p7-redeem': [['Token request from Atlas to AS-B', `POST /token HTTP/1.1
+Host: as-b.bank.example
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=urn:ietf:params:oauth:grant-type:txn-authz-challenge
+&transaction_challenge=eyJ0eXAiOiJ0eG4tY2hhbGxlbmdlK2p3dCIs…  ⟸ The challenge defines the operation and the key, so nothing else is needed
+&completion_mode=deferred  ⟸ Approval will take time, so AS-B answers later
+&client_id=https://atlas.example/client
+&client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer
+&client_assertion=eyJ…
+
+(no DPoP header)  ⟸ The token will be bound to the challenge's cnf, Ledger's key, not to Atlas`]],
+'p7-def': [['Deferred response', `HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "deferral_code": "dfr-6Qm2Lz",  ⟸ Atlas polls with this until the bank has asked Maya
+  "interval": 5,
+  "expires_in": 600
+}`]],
+'p7-tok': [['Approval token, decoded payload', `{
+  "iss": "https://as-b.bank.example",
+  "sub": "cust-55102",
+  "aud": "https://pay.bank.example",
+  "txn": "txn-9f2e",  ⟸ The challenge's transaction. The API accepts one token per txn.
+  "authorization_details": [{
+    "type": "payment_initiation",
+    "instructedAmount": {"currency": "EUR", "amount": "1500.00"},  ⟸ Narrowed to what Maya confirmed. An AS may narrow, never broaden.
+    "creditorAccount": {"iban": "PT50000201231234567890154"}
+  }],
+  "cnf": {"jkt": "Lq7Zr0eW…"},  ⟸ Ledger's key. Atlas holds the token but cannot use it.
+  "exp": 1796702100
+}`]],
+'p7-aresp': [['Atlas\'s response to Ledger', `{
+  "type": "response",
+  "checkpoint_id": "6f1c0e9a-3c2d-4b7e-9a51-0d6c2f4e8b10",
+  "request_hash": "Gm4tY1q…",  ⟸ Hash of Ledger's own request
+  "approver": "atlas",
+  "outcome": "approve-modified",
+  "parameters": {"amount": "1500.00", "currency": "EUR",
+                 "to": "PT50000201231234567890154"},  ⟸ The same or stricter than what Pip returned, never looser
+  "credentials": "eyJhbGciOiJFUzI1NiIsImtpZCI6ImFzLWItMSJ9…",  ⟸ The single-use approval token
+  "signature": "eyJhbGciOiJFUzI1NiJ9..Kd8s…"
+}`]],
+'p7-x2': [['Transfer request, second attempt', `POST /payments HTTP/1.1
+Host: pay.bank.example
+Authorization: DPoP eyJhbGciOiJFUzI1NiIsImtpZCI6ImFzLWItMSJ9…  ⟸ The approval token
+DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs…  ⟸ Made with Ledger's key, matching the token's cnf
+Content-Type: application/json
+
+{"amount": {"value": "1500.00", "currency": "EUR"},  ⟸ Must match the token's authorization_details
+ "debtor_iban": "DE89370400440532013000",
+ "creditor_iban": "PT50000201231234567890154"}`]],
+'p7-term': [['TERMINATE of d-bank, excerpt', `{
+  "type": "TERMINATE",
+  "dialog_id": "e90b5a7c-1f2d-4e3b-8c6a-0d9e7f4b2a18",
+  "sender_id": "atlas",
+  "result": {
+    "category": "completed",  ⟸ The outcome the auditor reads later
+    "commitments": ["2b9d4c7e-1f3a-4e8b-9c6d-5a0f7e2b8d14"]  ⟸ The closure commitment this result fulfils
+  }
+}`]],
+
+'p8-sd': [['Selectively disclosed credential, what a scout sees', `// issuer-signed payload
+{
+  "iss": "https://as-p.example",
+  "sub": "ps-9Qe2LmX0",
+  "_sd": ["09vKrJMOlyTWM0sjpu_pdOBVBQ2M1y3KhpH515nXkpY",
+          "2rsjGbaC0ky8mT0pJrPioWTq0_daw1sX76poUlgCwbI",
+          "EkO8dhW0dHEJbvUHlE_VCeuC9uRELOieLZhh7XbUTtA"],  ⟸ Name, bank and address stay hidden as digests
+  "_sd_alg": "sha-256"
+}
+// disclosures the housing agent passes on
+["2GLC42sKQveCfGfryNRN9w", "budget", {"currency": "EUR", "max_rent": "1800"}]  ⟸ Revealed
+["eluV5Og3gSNII8EYnsxA_A", "move_in", "2027-01-02"]  ⟸ Revealed`]],
+'p8-oh': [['Oblivious HTTP request to the relay', `POST /relay HTTP/1.1
+Host: ohttp-relay.example
+Content-Type: message/ohttp-req  ⟸ Encrypted to the listings server's gateway key. The relay cannot read it.
+
+<encapsulated request bytes>`],
+ ['The inner request, as the listings server sees it', `GET /search?city=Lisbon&max_rent=1800 HTTP/1.1
+Host: listings.example
+Authorization: PrivateToken token="AAIAAWZ…"  ⟸ Privacy Pass token. Proves authorization without saying which agent.`]],
+'p8-pp': [['What the server can and cannot tell', `token_type   = 0x0002 (publicly verifiable)
+nonce        = random, per token
+issuer       = Delegation Attester run by Pip's provider  ⟸ The server learns only that this issuer vouched for the client
+client id    = none  ⟸ No agent, chain or person in the token
+source IP    = the oblivious relay  ⟸ The scout's address never reaches the server`]],
+
+'p9-cancel': [['PACE CANCEL in d-task', `{
+  "version": 1,
+  "type": "CANCEL",
+  "dialog_id": "7d2f6c1e-3b8a-4e55-9c0d-2a61f4b9e012",
+  "sender_id": "pip-7k2",
+  "message_id": "3f8e1c2a-7b4d-4e9f-a0c6-1d5b8e2f7a94",
+  "scope": "subtree",  ⟸ Stops work in every dialog whose parent_dialog_ids include d-task
+  "target": {"branch": "housing"}  ⟸ Illustrative. The binding defines the target's form.
+}`]],
+'p9-ack': [['CANCEL_ACK from the housing agent', `{
+  "type": "CANCEL_ACK",
+  "dialog_id": "a41e93b0-2d6f-4c8a-b0e7-5f1c9d3a8e26",
+  "sender_id": "housing-agent",
+  "in_reply_to": "9a0c…",
+  "outcome": "irreversible",  ⟸ Stopped, but the deposit cannot be undone
+  "compensation": {
+    "description": "Refund of the EUR 400 deposit requested from the landlord",
+    "reference": "dep-RF-20261208-17"  ⟸ What Maya can follow up on
+  }
+}`]],
+'p9-status': [['Status list token published by Pip, decoded payload', `{
+  "sub": "https://pip.example/status/3",
+  "iat": 1796790000,
+  "ttl": 300,  ⟸ Verifiers refetch within this time, so revocation spreads quickly
+  "status_list": {
+    "bits": 1,
+    "lst": "eNrbuRgAAhcBXQ"  ⟸ Compressed bit list. The bit at DT_1's index is now 1, meaning invalid.
+  }
+}
+// DT_1 carries its own entry
+"status": {"status_list": {"idx": 41, "uri": "https://pip.example/status/3"}}`]],
+'p9-set': [['Security Event Token from Pip, decoded payload', `{
+  "iss": "pip-7k2",
+  "iat": 1796790000,
+  "jti": "set-0b51",
+  "aud": "atlas",
+  "sub_id": {
+    "format": "delegation",
+    "iss": "pip-7k2",
+    "jti": "dt1-c90"  ⟸ DT_1, named by issuer and identifier
+  },
+  "events": {
+    "urn:ietf:params:oauth:event-type:delegation-revoked": {  ⟸ Revokes DT_1 and every token derived from it
+      "revoked_at": 1796790000,
+      "reason": "principal_request"  ⟸ Maya asked
+    }
+  }
+}`]],
+'p9-refuse': [['Refusal from the Listings AS', `HTTP/1.1 400 Bad Request
+Content-Type: application/json
+
+{
+  "error": "invalid_grant",
+  "error_description": "delegation dt1-c90 in the chain is revoked"  ⟸ Found from the status list, even though the scout never got the notice
+}`]],
+'p9-logout': [['Back-Channel Logout token, decoded payload', `{
+  "iss": "https://op.example",
+  "aud": "https://pip.example/client",
+  "iat": 1796790100,
+  "jti": "bcl-77a0",
+  "sid": "08a5019c-17e1-4977-8f42-65a12843ea02",  ⟸ The session Pip recorded in step 1
+  "events": {"http://schemas.openid.net/event/backchannel-logout": {}}
+}`]],
+
+'p10-term': [['TERMINATE from Pip, excerpt', `{
+  "type": "TERMINATE",
+  "sender_id": "pip-bank-2q",  ⟸ An identifier Pip uses only with this bank
+  "result": {"category": "completed"},
+  "contact_limits": {
+    "scope": "sender",  ⟸ Applies to any dialog from this bank
+    "opt_out": true  ⟸ No further contact of this kind
+  }
+}`]],
+'p10-err': [['ERROR returned to a later contact', `{
+  "type": "ERROR",
+  "sender_id": "pip-bank-2q",
+  "reason": "unwanted-contact",  ⟸ The bank is told why, and that ignoring the limit will be refused again
+  "in_reply_to": "b61d…"
+}`]],
+'p10-sip': [['SIP INVITE from the bank, excerpt', `INVITE sip:+351210000000@carrier.example SIP/2.0
+From: "Example Bank" <sip:+4930123456@bank.example>
+Identity: eyJhbGciOiJFUzI1NiIsInBwdCI6InJjZCIs…;info=<https://cert.bank.example/stir.pem>  ⟸ STIR PASSporT, decoded below`],
+ ['PASSporT with Rich Call Data, decoded payload', `{
+  "orig": {"tn": "4930123456"},  ⟸ Attests the calling number
+  "dest": {"tn": ["351210000000"]},
+  "iat": 1797000000,
+  "rcd": {"nam": "Example Bank", "jcl": "…"},
+  "crn": "About closing your account"  ⟸ Signed call reason, the nearest thing to a stated purpose
+}`]],
+
+'p11-entry': [['A log entry from Atlas, excerpt', `{
+  "dialog_id": "e90b5a7c-1f2d-4e3b-8c6a-0d9e7f4b2a18",  ⟸ Records are keyed by dialog
+  "position": {"sender_id": "ledger", "flow": "checkpoints", "seq": 4},  ⟸ Where the entry sits, so a gap or reorder shows
+  "accepted_at": "2026-12-09T14:05:11Z",  ⟸ When Atlas accepted it, before acting on it
+  "object": { … Ledger's signed checkpoint request … },
+  "object_hash": "sha-256:Gm4tY1q…"
+}`]],
+'p11-rcpt': [['Receipt or inclusion proof, excerpt', `{
+  "log_id": "https://log.example",
+  "leaf_index": 88412,
+  "tree_size": 90233,
+  "inclusion_path": ["kP1…", "a9Q…", "Zt3…"],  ⟸ Proves the entry is in the log
+  "signed_tree_head": {"root": "w0R…", "signature": "…"},
+  "witness_cosignatures": [{"witness": "w1.example", "sig": "…"},
+                           {"witness": "w2.example", "sig": "…"}]  ⟸ Independent witnesses, so the log cannot show different histories to different people
+}`]],
+};
+// an example panel: code blocks with highlighted lines, each explained underneath
+function exPanel(id, num, text) {
+  const blocks = (EX[id] || []).map(([title, src]) => {
+    const notes = [];
+    const lines = src.split('\n').map(line => {
+      const at = line.indexOf(' ⟸ ');
+      if (at < 0) return `<span class="cl">${esc(line) || ' '}</span>`;
+      notes.push(line.slice(at + 3).trim());
+      return `<span class="cl hl">${esc(line.slice(0, at).replace(/\s+$/, ''))}<b class="mk">${notes.length}</b></span>`;
+    }).join('');
+    const list = notes.map((t, k) => `<li><b class="mk">${k + 1}</b><span>${esc(t)}</span></li>`).join('');
+    return `<div class="exb"><div class="ext">${esc(title)}</div><pre class="code">${lines}</pre>${list ? `<ol class="exn">${list}</ol>` : ''}</div>`;
+  }).join('');
+  return `<div class="exrow" hidden data-panel="${id}"><div class="exh"><span class="no">${num}</span>${esc(text)}</div>${blocks}</div>`;
+}
 const small = k => chip(k).replace('class="chip', 'class="chip sm');
 const tags = ks => ks.length ? `<div class="tags">${ks.map(small).join('')}</div>` : '';
 function seq(f) {
   const idx = Object.fromEntries(f.p.map((p, i) => [p[0], i])), n = f.p.length;
   let no = 0;
-  const rows = f.m.map(([a, b, text, ks, r]) => {
+  const rows = f.m.map(([a, b, text, ks, r, ex]) => {
     if (a === '-') return `<div class="note">${esc(b)}${tags(text)}</div>`;
-    const i = idx[a], j = idx[b], lbl = `<span class="no">${++no}</span>${esc(text)}`;
+    const i = idx[a], j = idx[b], num = ++no;
+    const lbl = `<span class="no">${num}</span>${esc(text)}${ex ? '<span class="exbadge" aria-hidden="true">{ }</span>' : ''}`;
+    const tog = ex ? ` data-ex="${ex}" tabindex="0" role="button" aria-expanded="false" aria-label="Message ${num}, show what is sent"` : '';
+    const panel = ex ? exPanel(ex, num, text) : '';
     if (i === j) {
       const end = i === n - 1, col = end ? `${i} / ${i + 2}` : `${i + 1} / ${i + 3}`;
-      return `<div class="self${end ? ' end' : ''}" style="grid-column:${col}"><div class="box">${lbl}${tags(ks)}</div></div>`;
+      return `<div class="self${end ? ' end' : ''}${ex ? ' has-ex' : ''}" style="grid-column:${col}"${tog}><div class="box">${lbl}${tags(ks)}</div></div>${panel}`;
     }
     // give the label at least three lanes of room, while the arrow still runs lane to lane
     const lo = Math.min(i, j), hi = Math.max(i, j);
     let a0 = lo, a1 = hi;
     while (a1 - a0 < Math.min(2, n - 1)) { if (a0 > 0 && (lo - a0 <= a1 - hi || a1 === n - 1)) a0--; else a1++; }
     const w = a1 - a0 + 1, pad = k => ((k + 0.5) / w * 100).toFixed(3) + '%';
-    return `<div class="m ${i < j ? 'ltr' : 'rtl'}${r ? ' r' : ''}" style="grid-column:${a0 + 1} / span ${w}">
-      <div class="lbl"><span class="t">${lbl}${tags(ks)}</span></div><div class="ln" style="margin-left:${pad(lo - a0)};margin-right:${pad(a1 - hi)}"></div></div>`;
+    return `<div class="m ${i < j ? 'ltr' : 'rtl'}${r ? ' r' : ''}${ex ? ' has-ex' : ''}" style="grid-column:${a0 + 1} / span ${w}"${tog}>
+      <div class="lbl"><span class="t">${lbl}${tags(ks)}</span></div><div class="ln" style="margin-left:${pad(lo - a0)};margin-right:${pad(a1 - hi)}"></div></div>${panel}`;
   }).join('');
   return `<div class="seq" style="--n:${n}">
     <div class="heads">${f.p.map(([, name, sub]) => `<div class="head">${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ''}</div>`).join('')}</div>
@@ -857,7 +1726,8 @@ function openFlow(n) {
   const uses = ks.map(k => `<tr><td>${chip(k)}</td><td>${esc((HOW[n] && HOW[n][k]) || S[k][4])}</td></tr>`).join('');
   const body = document.getElementById('flow-body');
   body.innerHTML = `<div class="fsec">Call flow</div>
-    <div class="fkey"><span><i></i>request</span><span><i class="d"></i>response</span><span><i class="s"></i>check made by one party</span><span>Tags under each message name the standards it uses</span></div>
+    <div class="fkey"><span><i></i>request</span><span><i class="d"></i>response</span><span><i class="s"></i>check made by one party</span><span>Tags under each message name the standards it uses</span><span><b class="exbadge">{ }</b>click the message to see what is sent</span></div>
+    <p class="exnote">Example values are illustrative. Field names follow the cited specifications and drafts, which may still change.</p>
     ${seq(FLOWS[n])}
     <div class="fsec">What each standard does in this step</div>
     <table class="uses"><tbody>${uses}</tbody></table>`;
@@ -875,11 +1745,24 @@ document.getElementById('flow-close').addEventListener('click', () => dlg.close(
 document.getElementById('flow-prev').addEventListener('click', () => cur > 1 && openFlow(cur - 1));
 document.getElementById('flow-next').addEventListener('click', () => cur < CARDS.length && openFlow(cur + 1));
 dlg.addEventListener('keydown', e => {
-  if (e.target.closest('a, button')) return;
+  if (e.target.closest('a, button, [data-ex]')) return;
   if (e.key === 'ArrowRight' && cur < CARDS.length) openFlow(cur + 1);
   if (e.key === 'ArrowLeft' && cur > 1) openFlow(cur - 1);
 });
 document.addEventListener('click', e => { const b = e.target.closest('.flowbtn'); if (b) openFlow(+b.dataset.flow); });
+function toggleEx(el) {
+  const panel = el.nextElementSibling, open = el.getAttribute('aria-expanded') !== 'true';
+  el.setAttribute('aria-expanded', open);
+  panel.hidden = !open;
+}
+dlg.addEventListener('click', e => {
+  const el = e.target.closest('[data-ex]');
+  if (el && !e.target.closest('a')) toggleEx(el);
+});
+dlg.addEventListener('keydown', e => {
+  const el = e.target.closest('[data-ex]');
+  if (el && e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleEx(el); }
+});
 const m0 = /^#flow-(\d+)$/.exec(location.hash);
 if (m0 && FLOWS[+m0[1]]) openFlow(+m0[1]);
 
