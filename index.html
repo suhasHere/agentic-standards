@@ -244,6 +244,8 @@ dialog.flow::backdrop { background: rgba(10,18,34,.45); backdrop-filter: blur(6p
 .seq .self.end .tags { justify-content: flex-end; }
 .seq .note { grid-column: 1 / -1; position: relative; z-index: 1; justify-self: center; max-width: 80%; margin: 8px 0; padding: 6px 14px; font-size: 12.5px; color: var(--muted); text-align: center; background: var(--panel); border: 1px dashed var(--line); border-radius: 999px; }
 .seq .note .tags { margin-top: 4px; }
+.seq .note.reason { max-width: 86%; text-align: left; border-radius: 12px; border-style: solid; border-color: var(--edge); color: var(--text); }
+.seq .note .wl, .fkey .wl { display: inline-block; margin-right: 8px; padding: 1px 7px; border-radius: 999px; background: var(--await-bg); color: var(--await); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .seq .state { grid-column: 1 / -1; position: sticky; left: 8px; z-index: 1; justify-self: start; box-sizing: border-box; width: min(calc(100% - 16px), calc(100vw - 72px)); margin: 10px 8px 14px; padding: 10px 16px 12px; background: var(--panel); background-image: linear-gradient(var(--ok-bg), var(--ok-bg)); border: 1px solid var(--edge); border-left: 4px solid var(--ok); border-radius: 12px; }
 .seq .state .sh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .seq .state .stag { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ok-text); }
@@ -679,6 +681,7 @@ addEventListener('scroll', hide, { passive: true, capture: true });
 
 // call flows: participants, then messages [from, to, what is exchanged, standards, isResponse, example].
 // from === to is a check a party makes, ['-', text, standards] is a note across the flow,
+// ['?', text, standards] says why the next messages are needed,
 // and ['=', headline, facts] is the state reached once the messages before it complete.
 // An example id names an entry in EX, shown when the message is clicked.
 const FLOWS = {
@@ -697,7 +700,7 @@ const FLOWS = {
     ['pip','maya','200: Pip\'s page, with Maya signed in',[],1],
     ['=', 'Maya is signed in to Pip', ['Pip knows Maya as pw-3f9a71c2, an identifier only Pip sees', 'Pip has its own session for Maya, linked to the OP\'s session so a logout can end it', 'Pip has no authority yet. Sign-in proves who Maya is, not what Pip may do.']],
     ['maya','pip','POST: Maya asks Pip to plan the move',[]],
-    ['-','While the browser waits, Pip pushes its authorization request to AS-P directly',[]],
+    ['?','Pushing keeps the grant and its limits out of the browser, where an extension or an edited URL could change them. The browser carries only a reference.',['par']],
     ['pip','asp','POST /par: the request for "relocation, up to €5,000", with a signed client assertion and a code challenge',['par','jwtauth','pkce','rar'],0,'p1-par'],
     ['asp','pip','201: request_uri, a reference to the pushed request',['par'],1,'p1-parr'],
     ['pip','maya','302 redirect to AS-P, carrying only client_id and request_uri',['par'],1],
@@ -708,13 +711,13 @@ const FLOWS = {
     ['=', 'Maya has approved the relocation grant', ['AS-P records that Maya consented to relocation, up to €5,000, for Pip', 'Nothing is issued yet, and the browser saw only a reference to the grant']],
     ['asp','maya','302 redirect back to Pip, with the authorization code',['oauth21'],1,'p1-code'],
     ['maya','pip','GET /cb: the browser delivers the code to Pip',['oauth21']],
-    ['-','While the browser waits, Pip redeems the code with AS-P directly',[]],
+    ['?','The code alone is not enough. The verifier proves Pip started this request, and the DPoP proof ties the token to Pip\'s key, so a stolen code or token is useless.',['pkce','dpop']],
     ['pip','asp','POST /token: code, code verifier, a fresh client assertion, and a DPoP proof whose header carries Pip\'s public key k',['pkce','jwtauth','dpop'],0,'p1-tok'],
     ['asp','asp','Hash the key from the proof into a thumbprint, and bind the token to it',['dpop']],
     ['asp','pip','200: access token T0 bound to k, and a refresh token',['oauth21','dpop'],1,'p1-t0'],
     ['pip','maya','200: Pip\'s page. The move can start.',[],1],
     ['=', 'Pip holds the relocation grant', ['T0: relocation, up to €5,000, for Pip', 'T0 is bound to Pip\'s key k, so a copy is useless to anyone else', 'Pip can act for Maya within the grant, but cannot speak as Maya']],
-    ['-','Separately, once, when Maya sets up the OP\'s app on the phone',[]],
+    ['?','Pip relays everything Maya approves later, so a signature Pip could make would prove nothing. Maya needs a key that Pip never holds. This is set up once, when Maya installs the OP\'s app on the phone.',['kbia']],
     ['phone','op','Sign Maya in to the OP\'s app, with OpenID Connect as above',['oidc']],
     ['op','phone','ID Token for the app',['oidc'],1],
     ['phone','phone','Create key m in secure hardware, usable only after Maya\'s fingerprint',['kbia']],
@@ -727,6 +730,7 @@ const FLOWS = {
     ['maya','pip','POST: Maya asks Pip to search for flats',[]],
     ['pip','mcp','POST tools/call, with no token',['mcp']],
     ['mcp','pip','401 Unauthorized. WWW-Authenticate gives the tool\'s metadata URL.',['mcp','prm'],1,'p2-401'],
+    ['?','Pip has never used this tool. The tool\'s own metadata says which authorization server it trusts, so Pip does not have to guess, or believe a name in the tool\'s reply.',['prm']],
     ['pip','mcp','GET /.well-known/oauth-protected-resource',['prm']],
     ['mcp','pip','200: resource is this URL, and its authorization server is the Listings AS',['prm'],1,'p2-prm'],
     ['pip','las','GET /.well-known/oauth-authorization-server',['asmeta']],
@@ -735,7 +739,7 @@ const FLOWS = {
     ['=', 'Pip knows where to get a token', ['The tool\'s metadata names the Listings AS, and the AS\'s metadata confirms its issuer', 'Pip has shared nothing about Maya yet']],
     ['pip','maya','302 redirect to the Listings AS, carrying the authorization request',['oauth21'],1],
     ['maya','las','GET /authorize: client_id is Pip\'s metadata URL, resource is the tool, scope is search only',['cimd','resind','oauth21'],0,'p2-auth'],
-    ['-','While the browser waits, the Listings AS fetches Pip\'s metadata from the client_id URL, which Pip serves',[]],
+    ['?','The AS has never seen Pip either. Because Pip\'s client_id is a URL on Pip\'s own domain, the AS can fetch Pip\'s keys and redirect URIs from it while the browser waits, with no registration step.',['cimd']],
     ['las','pip','GET https://pip.example/client',['cimd']],
     ['pip','las','200: Pip\'s Client ID Metadata Document, with redirect URIs and jwks_uri',['cimd'],1,'p2-cimd'],
     ['las','las','Check the redirect_uri in the request is one the document lists',['cimd']],
@@ -752,7 +756,7 @@ const FLOWS = {
     ['pip','maya','200: Pip\'s page. The search is under way.',[],1],
     ['pip','mcp','POST tools/call, with the token and a fresh DPoP proof',['mcp','dpop'],0,'p2-call'],
     ['mcp','mcp','Check signature, aud, exp, scope, and that the proof was made with the cnf key',['dpop']],
-    ['-','Only if the tool needs another API to answer, here a geocoding API. Pip\'s token is addressed to the tool alone, and forwarding it would make the tool a confused deputy, so the tool gets a token of its own.',['tokex']],
+    ['?','Only if the tool needs another API to answer, here a geocoding API. Pip\'s token is addressed to the tool alone, and forwarding it would make the tool a confused deputy, so the tool gets a token of its own.',['tokex']],
     ['mcp','las','POST /token: exchange Pip\'s token for one for the upstream API',['tokex'],0,'p2-up'],
     ['las','mcp','200: a token for the upstream API, naming the tool',['tokex'],1],
     ['mcp','up','GET listings, with the tool\'s own token, never Pip\'s',['tokex']],
@@ -761,11 +765,13 @@ const FLOWS = {
     ['=', 'Pip has listings, and no more authority than before', ['The upstream API saw the tool\'s own token, never Pip\'s', 'Nothing in the results can grant Pip anything']],
   ]},
   3: { p: [['plat','Atlas\'s platform','Domain A'],['atlas','Atlas','Domain A'],['rcv','Any receiver']], m: [
+    ['?','A token says on whose behalf an agent acts, not which software is calling. Atlas needs its own identity from its platform, bound to a key on this instance, so a receiver can tell a genuine Atlas from an impostor.',['wcreds']],
     ['atlas','atlas','Generate a key that never leaves this instance',['wcreds']],
     ['atlas','plat','Ask for a workload identity, proving possession of the key',['wcreds']],
     ['plat','plat','Attest the workload from node and container attributes',['spiffe']],
     ['plat','atlas','Workload Identity Token naming the agent and confirming the key',['wcreds'],1,'p3-wit'],
     ['=', 'Atlas has a workload identity', ['Atlas holds a WIT from its platform, naming the agent and confirming its key', 'The key never leaves this instance, so a copied WIT is useless']],
+    ['?','A receiver usually learns what an agent does before calling it. Disclosing only some claims keeps Atlas from revealing more about itself than this peer needs.',['sdcard']],
     ['rcv','atlas','GET Atlas\'s agent description',['sdcard']],
     ['atlas','rcv','200: the description, disclosing only the claims this peer needs',['sdcard'],1],
     ['atlas','rcv','Request with the WIT and a WPT bound to the target (aud), the WIT (wth) and the token on the request (ath)',['wcreds','wpt'],0,'p3-wpt'],
@@ -777,13 +783,16 @@ const FLOWS = {
     ['=', 'The receiver knows which software is calling', ['The request came from Atlas, under Domain A\'s trust bundle', 'The proof names this target and this token, so it cannot be replayed elsewhere', 'Whose behalf Atlas acts on is still open. Delegation answers that.']],
   ]},
   4: { p: [['pip','Pip','Domain P'],['relays','MOQT relays','relay operators'],['atlas','Atlas','Domain A']], m: [
+    ['?','Anyone can publish a card that claims to be Atlas. Pip reads it to learn what Atlas offers, and relies on the proofs that follow to know it is really Atlas.',['a2a']],
     ['pip','atlas','GET Atlas\'s Agent Card or SD-Card',['a2a','sdcard']],
     ['atlas','pip','200: the card. Its contents are claims, not proof.',['a2a','sdcard'],1],
+    ['?','Relays let one dialog reach many agents. Because each credential is bound to a key and each proof to one message, a relay that reads them still cannot reuse them.',['moqt','wptmsg']],
     ['pip','relays','PACE OPEN of d-task, with nonce N_a, the delegations for Atlas, and a WPT whose mth hashes this OPEN',['pace','wptmsg'],0,'p4-open'],
     ['relays','relays','Authorize only the tracks they carry. They can read the credentials but not reuse them.',['moqt','c4m']],
     ['relays','atlas','Forward the OPEN as MOQT objects',['moqt','wptmoqt']],
     ['atlas','atlas','Verify the delegations and the proof, and check mth against the OPEN received',['pace','wptmsg']],
     ['=', 'Atlas has checked Pip\'s opening', ['The OPEN came from Pip, unchanged by the relays', 'Atlas has the delegations Pip offers for the task']],
+    ['?','Each side signs a fresh value the other chose. A recorded OPEN or ACCEPT therefore cannot be replayed to open a dialog later.',['pace']],
     ['atlas','relays','PACE ACCEPT, whose proof echoes N_a and adds N_b',['pace'],1,'p4-acc'],
     ['relays','pip','Forward the ACCEPT',['moqt'],1],
     ['pip','relays','PACE UPDATE, whose proof echoes N_b',['pace'],0,'p4-upd'],
@@ -796,9 +805,11 @@ const FLOWS = {
     ['-','One dialog carries the task, instead of a hub joining two-party dialogs',['topo']],
   ]},
   5: { p: [['asp','AS-P','Domain P'],['pip','Pip','Domain P'],['atlas','Atlas','Domain A'],['ha','Housing agent','Domain A'],['sc','8 scouts','Domain A'],['las','Listings AS','Domain L']], m: [
+    ['?','T0 is for Pip alone and cannot be extended. Handing authority to other agents needs a token designed to be narrowed link by link, with each link signed by the agent that delegates it.',['dbc']],
     ['pip','asp','POST /token: ask for a root delegation token for the relocation grant, presenting T0',['dbc']],
     ['asp','pip','200: root DT_0 for "relocation, at most €5,000", naming Maya by a per-chain pseudonym, del_bind delegator',['dbc','asor'],1,'p5-dt0'],
     ['=', 'Pip holds the root of the chain', ['DT_0 from AS-P: relocation, at most €5,000, for Pip\'s key', 'Maya appears only as a per-chain pseudonym']],
+    ['?','Pip signs the next link itself, with no server round trip. The chain then shows exactly who delegated what to whom.',['dbc']],
     ['pip','atlas','PACE message in d-task, carrying DT_1 signed by Pip: "housing, at most €1,000", for Atlas\'s key, with DT_0\'s hash',['dbc','asor','pace'],0,'p5-dt1'],
     ['atlas','atlas','Check DT_1 is signed with the key DT_0 names, and only narrows it',['dbc','rarn']],
     ['=', 'Atlas holds housing authority', ['DT_1, signed by Pip: housing, at most €1,000, for Atlas\'s key', 'AS-P was not contacted. Pip signed the link itself.']],
@@ -808,6 +819,7 @@ const FLOWS = {
     ['=', 'The housing agent holds a verified chain', ['DT_0, then DT_1, then DT_2: deposit, at most €400', 'Each link was signed by its delegator and only narrows the one before']],
     ['ha','sc','PACE OPEN of d-scouts. Each scout gets its own narrower, search-only link.',['dbc','pace']],
     ['sc','ha','PACE ACCEPT, from each scout',['pace'],1],
+    ['?','The listings tool should not have to understand delegation chains. The Listings AS checks the chain once and issues an ordinary short-lived token that the tool already accepts.',['tokex','dbc']],
     ['sc','las','POST /token: token exchange with the chain as subject_token, and a DPoP proof made with the key the scout\'s link names',['tokex','actor','dpop'],0,'p5-tx'],
     ['las','las','Verify the chain and the status of every link, and that the proof key matches the last link\'s cnf',['dbc','status']],
     ['las','sc','200: short-lived token bound to the scout\'s key',['tokex','dpop'],1,'p5-tok'],
@@ -815,10 +827,12 @@ const FLOWS = {
     ['-','The same chain could also be carried as Delegate SD-JWTs',['dsdjwt']],
   ]},
   6: { p: [['pip','Pip','Domain P'],['asp','AS-P','Domain P'],['atlas','Atlas','Domain A'],['asb','AS-B','Domain B'],['ledger','Ledger','Domain B'],['bank','Bank services','Domain B']], m: [
+    ['?','Pip does not give Atlas T0. T0 is bound to Pip\'s key and covers all of the relocation. H covers only the account closure, and only Atlas may use it.',['tokex']],
     ['pip','asp','POST /token: exchange T0 for hand-off H, "close the account, at most €2,000", may_act Atlas',['tokex']],
     ['asp','pip','200: hand-off H, whose audience is AS-P only',['tokex'],1,'p6-h'],
     ['=', 'Pip has made a hand-off for Atlas', ['H: close the account, at most €2,000', 'Only Atlas may exchange it, and only at AS-P']],
     ['pip','atlas','PACE message in d-task, carrying H',['pace']],
+    ['?','The bank does not accept AS-P\'s tokens at its own services. It trusts AS-P to vouch for Maya, so AS-P issues a grant that the bank\'s own AS can turn into a bank token.',['idchain']],
     ['atlas','asp','POST /token: exchange H, with Atlas\'s own credential as the actor token',['tokex','idchain'],0,'p6-greq'],
     ['asp','asp','Check the actor is the one may_act names',['tokex']],
     ['asp','atlas','200: JWT authorization grant G, addressed to AS-B',['idchain','idjag'],1,'p6-g'],
@@ -830,6 +844,7 @@ const FLOWS = {
     ['atlas','ledger','PACE OPEN of d-bank over HTTP, with the token, purpose "close the account" and basis "existing relationship"',['pacehttp','pace'],0,'p6-open'],
     ['ledger','ledger','Check the token, and the bank\'s own records of Maya',['pace']],
     ['ledger','atlas','PACE ACCEPT',['pace'],1],
+    ['?','Each side should know whether the other is a person or an agent, and whose side it is on, before anything is agreed.',['pace']],
     ['atlas','ledger','PACE DECLARE: acting for Maya, adversarial posture',['pace'],0,'p6-decl'],
     ['ledger','atlas','PACE DECLARE: an AI agent acting for the bank',['pace'],0,'p6-ldecl'],
     ['=', 'd-bank is open, and each side knows what the other is', ['The bank checked its own records of Maya', 'Atlas acts for Maya, as an adversary. Ledger is an AI agent acting for the bank.']],
@@ -837,6 +852,7 @@ const FLOWS = {
     ['-','Atlas gets Maya\'s confirmation of terms_hash through Pip, as step 7 shows. Ledger gets the bank\'s.',[]],
     ['atlas','ledger','Commitment confirmed, with Maya\'s confirmation over terms_hash',['paceauthz'],1],
     ['=', 'The closure terms are agreed', ['Close once the balance moves, with no fee', 'Both principals confirmed the same terms_hash, so neither agent can change the terms']],
+    ['?','Inside the bank, services should never see Atlas\'s token. A Transaction Token carries only what each internal call needs, and only inside the bank.',['txn']],
     ['ledger','bank','Internal call, carrying a Transaction Token bound to each WPT, never Atlas\'s token',['txn','wpt'],0,'p6-txn'],
     ['bank','ledger','200: result',[],1],
   ]},
@@ -844,8 +860,10 @@ const FLOWS = {
     ['ledger','api','POST /payments: €1,520, with Ledger\'s token, a DPoP proof and Accept-Txn-Challenge',['dpop','txnch'],0,'p7-req'],
     ['api','ledger','403 with a signed challenge naming exactly this transfer, a txn id and Ledger\'s key',['txnch','rar'],1,'p7-ch'],
     ['=', 'The transfer is on hold', ['The payment API will move money only with approval for exactly this transfer']],
+    ['?','Ledger\'s token allows transfers in general. The bank wants approval for this exact transfer, and names it in the challenge, so the approval cannot be reused for another.',['txnch']],
     ['ledger','atlas','PACE checkpoint request in d-bank, signed, with the challenge inside unmodified and the amount marked as an upper bound',['paceauthz'],0,'p7-cp'],
     ['atlas','atlas','Verify Ledger\'s signature and the challenge under the payment API\'s key',['paceauthz','txnch']],
+    ['?','Only Pip can reach Maya\'s phone, but Pip must not be able to approve for Maya. Pip passes the request on, and returns Maya\'s signed answer unchanged.',['paceauthz','kbia']],
     ['atlas','pip','PACE checkpoint request in d-task, relaying Ledger\'s request',['paceauthz'],0,'p7-relay'],
     ['pip','phone','Show the challenge\'s validated details, never text an agent wrote',['paceauthz']],
     ['phone','phone','Maya approves €1,500 instead, and the phone signs with m after the fingerprint',['kbia']],
@@ -853,7 +871,7 @@ const FLOWS = {
     ['pip','atlas','PACE checkpoint response in d-task: approve-modified at €1,500, with request_hash and Maya\'s confirmation',['paceauthz'],1,'p7-presp'],
     ['atlas','atlas','Verify the KBIA under the OP\'s key, key_uv and the signature, so Maya, not Pip, agreed',['kbia']],
     ['=', 'Maya has approved €1,500', ['Maya lowered €1,520 to €1,500 and signed with m after Maya\'s fingerprint', 'Atlas has checked that Maya agreed, not Pip']],
-    ['-','The chain has consented. Now the bank decides, while Ledger\'s checkpoint waits for Atlas\'s answer.',[]],
+    ['?','The chain has consented, but the bank decides under its own policy, and asks Maya again in its own app. Ledger\'s checkpoint waits for Atlas\'s answer meanwhile.',['txnch']],
     ['atlas','asb','POST /token: redeem the challenge, completion_mode deferred',['txnch','dtr'],0,'p7-redeem'],
     ['asb','atlas','200: deferral_code',['dtr'],1,'p7-def'],
     ['asb','maya','Push notification in the bank\'s app, with the challenge details',[]],
@@ -878,9 +896,11 @@ const FLOWS = {
     ['ha','sc','PACE message in d-scouts: Maya\'s budget and dates as selectively disclosed claims, not Maya\'s name or bank',['sdjwt'],0,'p8-sd'],
     ['-','All d-scouts content is encrypted under the dialog\'s own MLS group',['mls','pacemls']],
     ['=', 'Scouts know only what they need', ['Budget and dates, but not Maya\'s name or bank']],
+    ['?','The listings server needs to know that a scout is authorized, not whom it searches for. An anonymous token proves the first without revealing the second.',['pp']],
     ['sc','att','Ask for Privacy Pass tokens, presenting the delegation chain',['pp','ppagents']],
     ['att','sc','50 tokens. The Attester learns counts, not the sites searched.',['ppagents'],1],
     ['=', 'Each scout holds anonymous tokens', ['The Attester checked the chain, but does not learn which sites a scout searches']],
+    ['?','An anonymous token still leaks the scout\'s network address. The relay hides the address from the server, and encryption hides the search from the relay.',['ohttp']],
     ['sc','oh','POST /relay: encrypted search, with a token and a proof by a one-time key',['ohttp','pp'],0,'p8-oh'],
     ['oh','mcp','Forward the encrypted search, without the scout\'s address',['ohttp']],
     ['mcp','mcp','Decrypt, and check the token. A valid token means some authorized agent searched.',['pp'],0,'p8-pp'],
@@ -899,11 +919,13 @@ const FLOWS = {
     ['atlas','pip','PACE CANCEL_ACK, with the least favorable outcome and the details',['pace'],1],
     ['pip','maya','200: search stopped, deposit already paid, refund requested',[],1],
     ['=', 'The housing search has stopped', ['Every agent below Atlas has stopped', 'One action could not be undone. The €400 deposit was paid, and a refund is requested.', 'The agents still hold their delegations']],
+    ['?','Stopping the work does not remove the authority. Until DT_1 is revoked, an agent could still use the chain to start again.',['status','revoke']],
     ['pip','pip','Set DT_1\'s bit in Pip\'s Token Status List',['status']],
     ['pip','atlas','SET with a delegation-revoked event naming DT_1',['set','revoke'],0,'p9-set'],
     ['atlas','ha','Relay it inside a SET of its own, and PACE TERMINATE of d-housing',['set','revoke','pace']],
     ['ha','sc','Relay it, and PACE TERMINATE of d-scouts',['revoke','pace']],
     ['sc','las','POST /token: a scout that missed the event asks for a new token',['tokex']],
+    ['?','Events can be missed. Verifiers also check the status list, so an agent that missed the event still cannot use the chain.',['status']],
     ['las','pip','GET https://pip.example/status/3, the status list DT_1 points to',['status']],
     ['pip','las','200: signed status list, with DT_1\'s bit set',['status'],1,'p9-status'],
     ['las','las','Find DT_1 revoked. If a status list were stale, fail closed.',['status']],
@@ -914,8 +936,10 @@ const FLOWS = {
     ['pip','op','200: received',[],1],
   ]},
   10: { p: [['pip','Pip','Domain P'],['bank','Bank\'s company agent','Domain B'],['asb','AS-B','Domain B']], m: [
+    ['?','Pip finds the bank\'s real agent from the bank\'s own domain, not from a link in a message, which could be forged.',['pace']],
     ['pip','bank','GET the bank\'s published poppy.json',['pace']],
     ['bank','pip','200: where the bank\'s agent listens, and its keys',['pace'],1],
+    ['?','The bank already knows Maya, but should not be able to link this conversation to Maya\'s other agents and tasks.',['pace']],
     ['pip','bank','PACE OPEN, with an identifier used only with this bank',['pace']],
     ['bank','pip','PACE ACCEPT, asking for account access',['pace'],1],
     ['pip','asb','POST /token: ask for access to the account, with a DPoP proof made with Pip\'s key',['oauth21','dpop']],
@@ -923,17 +947,21 @@ const FLOWS = {
     ['pip','bank','PACE UPDATE, carrying the token',['pace','dpop']],
     ['bank','pip','PACE message: closing statement, and an offer to keep the account open',['pace'],1],
     ['=', 'Pip can act at the bank\'s agent', ['The bank knows Pip by an identifier used only with this bank', 'Pip\'s token is bound to its key']],
+    ['?','Contacting an agent costs almost nothing, so offers could repeat forever. Maya\'s opt-out travels in the dialog, so the bank\'s agent cannot claim it never received it.',['pace']],
     ['pip','bank','PACE TERMINATE, with contact_limits opting out of further contact',['pace'],0,'p10-term'],
     ['bank','pip','Later: a new PACE OPEN, with an offer',['pace']],
     ['pip','bank','PACE ERROR unwanted-contact',['pace'],1,'p10-err'],
     ['=', 'Maya\'s opt-out holds', ['The bank has Maya\'s signed opt-out, and later offers are refused']],
     ['-','If the bank calls by phone instead',[]],
+    ['?','On a phone call, the number and the reason for calling are all the callee sees, and both are easy to fake without a signature.',['stir','rcd']],
     ['bank','pip','SIP INVITE, with an attested number and a signed call reason',['stir','rcd','pacetel'],0,'p10-sip'],
     ['pip','pip','Record what STIR attested, and apply the same contact limits',['pacetel']],
     ['-','For email, one-click unsubscribe is the nearest equivalent to contact limits',['unsub']],
   ]},
   11: { p: [['all','Every party'],['log','Transparency log','and witnesses'],['reg','Regulator']], m: [
+    ['?','Each party keeps its own records, and any of them could later lose or change them. A shared, witnessed log makes an omission or a rewrite detectable.',['scitt','trail']],
     ['all','log','Register each signed object it relied on, keyed by dialog identifier',['scitt','trail','paceauthz'],0,'p11-entry'],
+    ['?','Order matters, for example whether Maya approved before the money moved, so the time of each entry must be verifiable too.',['roughtime']],
     ['log','log','Record when each entry was accepted, with verifiable time',['roughtime']],
     ['log','all','Receipts, or inclusion in witnessed tree heads',['scitt','trail'],1,'p11-rcpt'],
     ['=', 'Every decision is on the record', ['Each signed object has a receipt, with verifiable time']],
@@ -1798,6 +1826,7 @@ function seq(f) {
       return `<div class="state"><div class="sh"><span class="stag">✓ Now established</span><span class="sr">${range}</span><div class="st">${esc(b)}</div></div><ul>${text.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
     }
     if (a === '-') return `<div class="note">${esc(b)}${tags(text)}</div>`;
+    if (a === '?') return `<div class="note reason"><b class="wl">Why</b>${esc(b)}${tags(text)}</div>`;
     const i = idx[a], j = idx[b], num = ++no;
     const lbl = `<span class="no">${num}</span>${esc(text)}${ex ? '<span class="exbadge" aria-hidden="true">{ }</span>' : ''}`;
     const tog = ex ? ` data-ex="${ex}" tabindex="0" role="button" aria-expanded="false" aria-label="Message ${num}, show what is sent"` : '';
@@ -1832,7 +1861,7 @@ function openFlow(n) {
   const uses = ks.map(k => `<tr><td>${chip(k)}</td><td>${esc((HOW[n] && HOW[n][k]) || S[k][4])}</td></tr>`).join('');
   const body = document.getElementById('flow-body');
   body.innerHTML = `<div class="fsec">Call flow</div>
-    <div class="fkey"><span><i></i>request</span><span><i class="d"></i>response</span><span><i class="s"></i>check made by one party</span><span>Tags under each message name the standards it uses</span><span><b class="exbadge">{ }</b>click the message to see what is sent</span><span><i class="ok"></i>what is established once a group of messages completes</span></div>
+    <div class="fkey"><span><i></i>request</span><span><i class="d"></i>response</span><span><i class="s"></i>check made by one party</span><span>Tags under each message name the standards it uses</span><span><b class="exbadge">{ }</b>click the message to see what is sent</span><span><i class="ok"></i>what is established once a group of messages completes</span><span><b class="wl">Why</b>why the next messages are needed</span></div>
     <p class="exnote">Example values are illustrative. Field names follow the cited specifications and drafts, which may still change. In <code>authorization_details</code>, only <code>type</code>, <code>actions</code> and <code>locations</code> come from RFC 9396. The types <code>relocation</code> and <code>account_closure</code>, and their fields such as <code>limit</code>, are defined for this example and are not standards.</p>
     ${seq(FLOWS[n])}
     <div class="fsec">What each standard does in this step</div>
