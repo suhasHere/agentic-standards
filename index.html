@@ -752,6 +752,7 @@ const FLOWS = {
     ['pip','maya','200: Pip\'s page. The search is under way.',[],1],
     ['pip','mcp','POST tools/call, with the token and a fresh DPoP proof',['mcp','dpop'],0,'p2-call'],
     ['mcp','mcp','Check signature, aud, exp, scope, and that the proof was made with the cnf key',['dpop']],
+    ['-','Only if the tool needs another API to answer, here a geocoding API. Pip\'s token is addressed to the tool alone, and forwarding it would make the tool a confused deputy, so the tool gets a token of its own.',['tokex']],
     ['mcp','las','POST /token: exchange Pip\'s token for one for the upstream API',['tokex'],0,'p2-up'],
     ['las','mcp','200: a token for the upstream API, naming the tool',['tokex'],1],
     ['mcp','up','GET listings, with the tool\'s own token, never Pip\'s',['tokex']],
